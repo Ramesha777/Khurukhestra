@@ -6,12 +6,17 @@ import type { Tournament } from "@/lib/types";
 import type { BattlegroundBoard, BattlegroundMatchView, Entrant, ScoringRule } from "@/lib/battleground/types";
 import { liveStreamsByMatch } from "@/lib/live-stream-queries";
 
+let setupSql = "";
+let scheduleSql = "";
+
 export function battlegroundSetupSql() {
-  return readFileSync(join(process.cwd(), "supabase/migrations/20261205120000_battleground.sql"), "utf8");
+  setupSql ||= readFileSync(join(process.cwd(), "supabase/migrations/20261205120000_battleground.sql"), "utf8");
+  return setupSql;
 }
 
 export function matchScheduleSql() {
-  return readFileSync(join(process.cwd(), "supabase/migrations/20261205143000_battleground_match_schedule.sql"), "utf8");
+  scheduleSql ||= readFileSync(join(process.cwd(), "supabase/migrations/20261205143000_battleground_match_schedule.sql"), "utf8");
+  return scheduleSql;
 }
 
 export function listEntrants(tournament: Tournament): Entrant[] {
@@ -51,31 +56,24 @@ function columnMissing(error: { code?: string; message?: string }) {
 
 export async function loadBattleground(tournament: Tournament): Promise<BattlegroundBoard> {
   const entrants = listEntrants(tournament);
-  if (!(await battlegroundReady())) return emptyBoard(entrants);
-
   const supabase = createSupabase();
   const tournamentId = tournament.slug;
-  const scheduledMatches = await supabase
-    .from("battleground_matches")
-    .select("id, group_id, match_number, map_name, match_date, match_time, room_id")
-    .eq("tournament_id", tournamentId)
-    .order("match_number");
-  const scheduleReady = !scheduledMatches.error;
-  const matchQuery = scheduleReady
-    ? scheduledMatches
-    : columnMissing(scheduledMatches.error ?? {})
-      ? await supabase.from("battleground_matches").select("id, group_id, match_number, map_name").eq("tournament_id", tournamentId).order("match_number")
-      : scheduledMatches;
-
-  const [settings, rules, stages, groups, rosters, results] = await Promise.all([
+  const [settings, rules, stages, groups, rosters, scheduledMatches, results] = await Promise.all([
     supabase.from("battleground_settings").select("points_per_kill").eq("tournament_id", tournamentId).maybeSingle(),
     supabase.from("battleground_scoring_rules").select("position, points").eq("tournament_id", tournamentId).order("position"),
     supabase.from("battleground_stages").select("id, name, sort_order").eq("tournament_id", tournamentId).order("sort_order"),
     supabase.from("battleground_groups").select("id, stage_id, name, sort_order").eq("tournament_id", tournamentId).order("sort_order"),
     supabase.from("battleground_group_teams").select("group_id, team_id").eq("tournament_id", tournamentId),
+    supabase.from("battleground_matches").select("id, group_id, match_number, map_name, match_date, match_time, room_id").eq("tournament_id", tournamentId).order("match_number"),
     supabase.from("battleground_match_results").select("match_id, team_id, finishing_position, placement_points, kills, kill_points, total_points").eq("tournament_id", tournamentId),
   ]);
-  const matches = matchQuery;
+  if (scheduledMatches.error && tableMissing(scheduledMatches.error)) return emptyBoard(entrants);
+  const scheduleReady = !scheduledMatches.error;
+  const matches = scheduleReady
+    ? scheduledMatches
+    : columnMissing(scheduledMatches.error)
+      ? await supabase.from("battleground_matches").select("id, group_id, match_number, map_name").eq("tournament_id", tournamentId).order("match_number")
+      : scheduledMatches;
 
   for (const result of [settings, rules, stages, groups, rosters, matches, results]) {
     if (result.error) {

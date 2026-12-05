@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     payment_method: paymentMethod,
     team_logo_url: textValue(input, "teamLogoUrl") || null,
     payment_screenshot_key: screenshotKey,
+    fee_amount: tournament.registrationFee,
   };
   const supabase = createSupabase();
   let saved = await supabase.from("registrations").insert(entry).select("id").single();
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
 
   if (error || !data) {
     console.error(error);
-    if (/members|payment_method|team_logo_url|payment_screenshot_key/i.test(error?.message ?? "")) {
+    if (/members|payment_method|team_logo_url|payment_screenshot_key|fee_amount/i.test(error?.message ?? "")) {
       return NextResponse.json({ ok: false, errors: { form: "Apply the registration and payment checkout migrations in Supabase before accepting entries." } }, { status: 503 });
     }
     return NextResponse.json({ ok: false, errors: { form: "Registration could not be saved." } }, { status: 500 });

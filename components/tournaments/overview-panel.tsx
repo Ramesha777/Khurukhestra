@@ -40,6 +40,25 @@ export function OverviewPanel({ tournament }: { tournament: Tournament }) {
             ))}
           </ul>
         </section>
+        {tournament.sponsors?.length ? (
+          <section className={`${surfaceClass} p-6`}>
+            <h3 className="font-heading text-xl text-white">Tournament sponsors</h3>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {tournament.sponsors.map((sponsor, index) => (
+                <div key={`${sponsor.name}-${index}`} className="flex min-w-0 items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                  {sponsor.logoUrl ? (
+                    <img src={sponsor.logoUrl} alt="" loading="lazy" className="size-10 shrink-0 rounded-md bg-white p-1 object-contain" />
+                  ) : (
+                    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-red-500/10 font-heading text-lg text-red-300">
+                      {sponsor.name.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="truncate text-sm font-medium text-zinc-100">{sponsor.name}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
       <aside className="space-y-4">
         <section className={`${surfaceClass} p-6`}>

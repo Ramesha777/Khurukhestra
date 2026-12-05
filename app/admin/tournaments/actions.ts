@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/admin-auth";
 import { applyWinner } from "@/lib/tournaments/bracket";
 import { readTournamentFields, tournamentFromFields } from "@/lib/tournaments/form";
 import { findTournament, removeTournament, saveTournament } from "@/lib/tournaments/store";
@@ -27,6 +28,7 @@ export async function createTournamentAction(
   _state: TournamentFormState,
   formData: FormData,
 ): Promise<TournamentFormState> {
+  await requireAdmin();
   const { errors, fields } = readTournamentFields(formData);
   if (Object.keys(errors).length) return { errors, message: "" };
 
@@ -52,6 +54,7 @@ export async function updateTournamentAction(
   _state: TournamentFormState,
   formData: FormData,
 ): Promise<TournamentFormState> {
+  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   const existing = await findTournament(slug);
   if (!existing) return { errors: { form: "This tournament no longer exists." }, message: "" };
@@ -75,6 +78,7 @@ export async function updateTournamentAction(
 }
 
 export async function deleteTournamentAction(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   if (!slug) redirect("/admin/tournaments");
 
@@ -90,6 +94,7 @@ export async function deleteTournamentAction(formData: FormData) {
 }
 
 export async function pickBracketWinner(slug: string, matchId: string, winner: string) {
+  await requireAdmin();
   const tournament = await findTournament(slug);
   if (!tournament?.bracket?.length) return;
 

@@ -63,7 +63,7 @@ export function SiteHeader() {
             <Link href="/admin">Admin</Link>
           </Button>
           <Button variant="outline" className={`${ctaClass} border-white/20 bg-transparent text-white hover:bg-white/10`} asChild>
-            <Link href="/contact">Login</Link>
+            <Link href="/login">Login</Link>
           </Button>
         </div>
 
@@ -96,7 +96,7 @@ export function SiteHeader() {
                 <Link href="/admin">Admin</Link>
               </Button>
               <Button variant="outline" className={ctaClass} asChild>
-                <Link href="/contact">Login</Link>
+                <Link href="/login">Login</Link>
               </Button>
             </div>
           </SheetContent>

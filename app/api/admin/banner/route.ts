@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { getCurrentAdmin } from "@/lib/admin-auth";
 import { bannerByteLimit, bannerExtension, uploadBanner } from "@/lib/r2";
 
 export async function POST(request: Request) {
+  const admin = await getCurrentAdmin().catch(() => null);
+  if (!admin) return NextResponse.json({ error: "Administrator sign-in required." }, { status: 401 });
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) {

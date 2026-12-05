@@ -114,6 +114,7 @@ function Overview({ tournament }: { tournament: Tournament }) {
     description: tournament.description,
     contactEmail: tournament.contactEmail,
     bannerUrl: tournament.bannerUrl ?? "",
+    sponsors: tournament.sponsors ?? [],
     featured: Boolean(tournament.featured),
     resultsFormat: tournament.resultsFormat ?? (tournament.format === "bracket" ? "bracket" : "table"),
   };

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
 import { listTournaments } from "@/lib/tournaments/store";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = ["", "/tournaments", "/about", "/contact", "/faq", "/rules", "/terms", "/privacy"];

@@ -27,6 +27,8 @@ export type RegistrationRecord = {
   paymentMethod: PaymentMethodId | "";
   teamLogoUrl: string;
   paymentScreenshotUrl: string;
+  feeAmount: number;
+  bannerUrl: string;
 };
 
 export type RegistrationGameCard = {
@@ -35,6 +37,7 @@ export type RegistrationGameCard = {
   short: string;
   accent: string;
   count: number;
+  bannerUrl: string;
   tournaments: { title: string; deadline: string; status: TournamentStatus }[];
 };
 
@@ -58,7 +61,7 @@ const submitted = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
-export async function listRegistrations(): Promise<RegistrationRecord[]> {
+export async function listRegistrations(options: { includeProofs?: boolean } = {}): Promise<RegistrationRecord[]> {
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("registrations")
@@ -68,7 +71,7 @@ export async function listRegistrations(): Promise<RegistrationRecord[]> {
 
   const rows = data ?? [];
   const proofKeys = rows.flatMap((row) => typeof row.payment_screenshot_key === "string" ? [row.payment_screenshot_key] : []);
-  const signed = proofKeys.length
+  const signed = options.includeProofs !== false && proofKeys.length
     ? await supabase.storage.from("registration-proofs").createSignedUrls(proofKeys, 3600)
     : null;
   const proofUrls = new Map((signed?.data ?? []).flatMap((item) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
@@ -100,6 +103,8 @@ export async function listRegistrations(): Promise<RegistrationRecord[]> {
       paymentMethod: paymentMethodIds.find((id) => id === row.payment_method) ?? "",
       teamLogoUrl: typeof row.team_logo_url === "string" ? row.team_logo_url : "",
       paymentScreenshotUrl: typeof row.payment_screenshot_key === "string" ? proofUrls.get(row.payment_screenshot_key) ?? "" : "",
+      feeAmount: Number(row.fee_amount ?? tournament?.registrationFee ?? 0),
+      bannerUrl: tournament?.bannerUrl ?? "",
     };
   });
 }
@@ -141,6 +146,7 @@ export function registrationGameCards(rows: RegistrationRecord[]): RegistrationG
     const current = cards.get(row.game);
     if (current) {
       current.count += 1;
+      if (!current.bannerUrl && row.bannerUrl) current.bannerUrl = row.bannerUrl;
       if (!current.tournaments.some((event) => event.title === row.tournament)) {
         current.tournaments.push({ title: row.tournament, deadline: row.registrationDeadline, status: row.registrationStatus });
       }
@@ -153,6 +159,7 @@ export function registrationGameCards(rows: RegistrationRecord[]): RegistrationG
       short: game?.short ?? "REG",
       accent: game?.accent ?? "#dc2626",
       count: 1,
+      bannerUrl: row.bannerUrl,
       tournaments: [{ title: row.tournament, deadline: row.registrationDeadline, status: row.registrationStatus }],
     });
   }

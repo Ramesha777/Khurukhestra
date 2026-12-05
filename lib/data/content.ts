@@ -115,27 +115,6 @@ export const partners = [
   { name: "Summit Ledger", kind: "Sponsor" },
 ] as const;
 
-export const testimonials = [
-  {
-    quote:
-      "The bracket and the room card landed in the same place. We stopped rebuilding the weekend from five different chats.",
-    name: "Sujan Maharjan",
-    role: "Captain, Kathmandu Kings",
-  },
-  {
-    quote:
-      "Registration told us when the fee cleared and when the roster locked. The squad knew the rules before the first drop.",
-    name: "Anisha KC",
-    role: "Captain, Lalitpur Legion",
-  },
-  {
-    quote:
-      "We ran a campus qualifier for 32 teams. The schedule view kept groups, times, and room IDs aligned.",
-    name: "Bikash Thapa",
-    role: "Organizer, Butwal Arcade Network",
-  },
-] as const;
-
 export const aboutStats = [
   { label: "Tournaments hosted", value: "128" },
   { label: "Prize money distributed", value: "NPR 62.5L" },

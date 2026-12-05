@@ -7,6 +7,7 @@ import { firstIssue, groupSchema, matchResultSchema, matchSchema, rosterSchema, 
 import { scoreResult } from "@/lib/battleground/score";
 import { isBattlegroundFormat } from "@/lib/labels";
 import { createSupabase } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin-auth";
 import { findTournament } from "@/lib/tournaments/store";
 import { loadBattleground } from "@/lib/battleground/queries";
 import { z } from "zod";
@@ -59,6 +60,7 @@ function finish(path: string, code?: string, success: "assigned" | "removed" = "
 }
 
 export async function createStageAction(formData: FormData) {
+  await requireAdmin();
   const parsed = stageSchema.safeParse({ tournamentId: formData.get("tournamentId"), name: formData.get("name") });
   if (!parsed.success) fail(String(formData.get("tournamentId") ?? ""), "stage");
   const tournament = await eventOrRedirect(parsed.data.tournamentId);
@@ -70,6 +72,7 @@ export async function createStageAction(formData: FormData) {
 }
 
 export async function createGroupAction(formData: FormData) {
+  await requireAdmin();
   const parsed = groupSchema.safeParse({
     tournamentId: formData.get("tournamentId"),
     stageId: formData.get("stageId"),
@@ -90,6 +93,7 @@ export async function createGroupAction(formData: FormData) {
 }
 
 export async function saveRosterAction(formData: FormData) {
+  await requireAdmin();
   const parsed = rosterSchema.safeParse({
     tournamentId: formData.get("tournamentId"),
     groupId: formData.get("groupId"),
@@ -119,6 +123,7 @@ export async function saveRosterAction(formData: FormData) {
 }
 
 export async function assignTeamsToGroup(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("tournamentId") ?? "");
   const tournament = await eventOrRedirect(slug);
   const path = safeReturn(tournament.slug, String(formData.get("returnTo") ?? ""));
@@ -186,6 +191,7 @@ export async function assignTeamsToGroup(formData: FormData) {
 }
 
 export async function removeTeamFromGroup(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("tournamentId") ?? "");
   const tournament = await eventOrRedirect(slug);
   const path = safeReturn(tournament.slug, String(formData.get("returnTo") ?? ""));
@@ -202,6 +208,7 @@ export async function removeTeamFromGroup(formData: FormData) {
 }
 
 export async function createMatchAction(formData: FormData) {
+  await requireAdmin();
   const parsed = matchSchema.safeParse({
     tournamentId: formData.get("tournamentId"),
     groupId: formData.get("groupId"),
@@ -232,6 +239,7 @@ export async function createMatchAction(formData: FormData) {
 }
 
 export async function deleteMatchAction(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("tournamentId") ?? "");
   const matchId = String(formData.get("matchId") ?? "");
   await eventOrRedirect(slug);
@@ -241,6 +249,7 @@ export async function deleteMatchAction(formData: FormData) {
 }
 
 export async function saveScoringAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
   const positions = formData.getAll("position");
   const points = formData.getAll("points");
   const parsed = scoringConfigSchema.safeParse({
@@ -269,6 +278,7 @@ export async function saveScoringAction(_state: ActionState, formData: FormData)
 }
 
 export async function saveMatchResultsAction(_state: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
   const teamIds = formData.getAll("teamId").map(String);
   const parsed = matchResultSchema.safeParse({
     tournamentId: formData.get("tournamentId"),

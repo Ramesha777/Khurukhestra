@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/admin-auth";
 import { createSupabase } from "@/lib/supabase/server";
 import { registrationMembers } from "@/lib/forms";
 import { buildBracket } from "@/lib/tournaments/bracket";
@@ -53,6 +54,7 @@ async function registrationForRoster(id: string) {
 }
 
 export async function saveSectionAction(_state: SectionState, formData: FormData): Promise<SectionState> {
+  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   const section = String(formData.get("section") ?? "");
   let payload: unknown;
@@ -144,6 +146,7 @@ function back(formData: FormData, slug: string, error?: string): never {
 }
 
 export async function approveRegistrationAction(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   const registrationId = String(formData.get("registrationId") ?? "");
   const tournament = await findTournament(slug);
@@ -174,6 +177,7 @@ export async function approveRegistrationAction(formData: FormData) {
 }
 
 export async function removeParticipantAction(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   const teamId = String(formData.get("teamId") ?? "");
   const tournament = await findTournament(slug);
@@ -194,6 +198,7 @@ export async function removeParticipantAction(formData: FormData) {
 }
 
 export async function setRegistrationStatusAction(slug: string, registrationId: string, status: TeamStatus) {
+  await requireAdmin();
   if (!teamStatuses.includes(status)) return { error: "status" };
   const tournament = await findTournament(slug);
   if (!tournament) return { error: "missing" };
@@ -229,6 +234,7 @@ export async function setRegistrationStatusAction(slug: string, registrationId: 
 }
 
 export async function setParticipantStatusAction(slug: string, teamId: string, status: TeamStatus) {
+  await requireAdmin();
   if (!teamStatuses.includes(status)) return;
   const tournament = await findTournament(slug);
   if (!tournament) return;
@@ -240,6 +246,7 @@ export async function setParticipantStatusAction(slug: string, teamId: string, s
 }
 
 export async function fillBracketAction(formData: FormData) {
+  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   const tournament = await findTournament(slug);
   if (!tournament) redirect("/admin/tournaments");

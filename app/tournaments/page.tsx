@@ -4,7 +4,7 @@ import { PageHero } from "@/components/shared/page-hero";
 import { TournamentExplorer } from "@/components/tournaments/tournament-explorer";
 import { listTournaments } from "@/lib/tournaments/store";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 export const metadata: Metadata = {
   title: "Tournaments",

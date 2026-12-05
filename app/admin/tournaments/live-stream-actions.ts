@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/admin-auth";
 import { createSupabase } from "@/lib/supabase/server";
 import { getStreamEmbedUrl, liveStreamSchema } from "@/lib/live-streams";
 import { findTournament } from "@/lib/tournaments/store";
@@ -8,6 +9,7 @@ import { findTournament } from "@/lib/tournaments/store";
 export type LiveStreamActionState = { error: string; ok: boolean };
 
 export async function saveLiveStreamAction(_state: LiveStreamActionState, formData: FormData): Promise<LiveStreamActionState> {
+  await requireAdmin();
   const parsed = liveStreamSchema.safeParse({
     tournamentId: formData.get("tournamentId"),
     matchId: formData.get("matchId") ?? "",

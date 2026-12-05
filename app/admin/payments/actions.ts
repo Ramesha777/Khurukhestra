@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabase } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin-auth";
 import { paymentMethodsSchema } from "@/lib/payment-settings";
 
 export type PaymentSettingsActionState = { error: string; message: string };
@@ -10,6 +11,7 @@ export async function savePaymentSettingsAction(
   _state: PaymentSettingsActionState,
   formData: FormData,
 ): Promise<PaymentSettingsActionState> {
+  await requireAdmin();
   let input: unknown;
   try {
     input = JSON.parse(String(formData.get("methods") ?? ""));

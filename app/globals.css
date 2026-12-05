@@ -1,8 +1,78 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-selected {
+  &:where([data-selected="true"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+@theme inline {
+  @keyframes accordion-down {
+    from { height: 0; }
+    to { height: var(--radix-accordion-content-height, var(--accordion-panel-height, auto)); }
+  }
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height, var(--accordion-panel-height, auto)); }
+    to { height: 0; }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -183,6 +253,64 @@
   }
 }
 
+body.is-route-pending,
+body.is-route-pending * {
+  cursor: progress;
+}
+
+.route-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 80;
+  height: 3px;
+  overflow: hidden;
+  background: rgb(220 38 38 / 25%);
+  pointer-events: none;
+}
+
+.route-progress::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: #ef4444;
+  animation: route-progress 0.9s ease-in-out infinite;
+}
+
+.route-progress-label {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 80;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #dc2626;
+  padding: 6px 12px;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+}
+
+.skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 6%), rgb(255 255 255 / 14%), rgb(255 255 255 / 6%));
+  background-size: 200% 100%;
+  animation: skeleton-shine 1.2s ease-in-out infinite;
+}
+
+@keyframes route-progress {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(280%); }
+}
+
+@keyframes skeleton-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
 .admin-app {
   display: grid;
   min-height: 100vh;
@@ -192,9 +320,70 @@
 }
 
 .admin-side {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow: auto;
   border-right: 1px solid rgb(255 255 255 / 8%);
   background: #0d1016;
   padding: 20px 14px;
+}
+
+.admin-side nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.admin-side nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-account {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+  padding-top: 16px;
+}
+
+.admin-sign-out {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: #dc2626;
+  padding: 9px 12px;
+  color: white;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-sign-out:hover {
+  background: #b91c1c;
+}
+
+.admin-sign-out:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+[data-slot="dialog-footer"] .admin-sign-out {
+  width: auto;
+  min-width: 7.5rem;
+}
+
+.admin-mobile-menu {
+  display: none;
 }
 
 .admin-main {
@@ -573,17 +762,18 @@
 }
 
 .game-reg-art {
-  display: flex;
-  align-items: flex-end;
-  min-height: 108px;
-  padding: 14px;
-  color: #111;
-  font-family: var(--font-heading), sans-serif;
-  font-size: 1.7rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: uppercase;
+  position: relative;
+  min-height: 132px;
+  overflow: hidden;
+  background: #111;
+}
+
+.game-reg-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .game-reg-body {
@@ -803,42 +993,6 @@
 }
 
 @media (max-width: 1024px) {
-  .admin-app {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-side {
-    border-right: 0;
-    border-bottom: 1px solid rgb(255 255 255 / 8%);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 8px 16px;
-    padding: 12px 16px;
-  }
-
-  .admin-side > p,
-  .admin-side > a:last-child {
-    display: none;
-  }
-
-  .admin-side nav {
-    grid-column: 1 / -1;
-    min-width: 0;
-    margin-top: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .admin-side nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-side nav a {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
   .admin-stats,
   .admin-grid,
   .schedule-admin,
@@ -853,6 +1007,64 @@
 
   .admin-tools {
     margin-bottom: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-app {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-side {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 8%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 14px;
+  }
+
+  .admin-side > p,
+  .admin-side > .admin-back-link,
+  .admin-account {
+    display: none;
+  }
+
+  .admin-mobile-menu {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 10px;
+    background: #151922;
+    color: white;
+  }
+
+  .admin-side nav {
+    display: none;
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    border-top: 1px solid rgb(255 255 255 / 8%);
+    padding-top: 8px;
+  }
+
+  .admin-side nav.is-open {
+    display: flex;
+  }
+
+  .admin-side nav.is-open + .admin-back-link,
+  .admin-side nav.is-open ~ .admin-account {
+    display: grid;
+    grid-column: 1 / -1;
+  }
+
+  .admin-side nav.is-open + .admin-back-link {
+    display: inline-block;
+    margin-top: 8px;
   }
 }
 

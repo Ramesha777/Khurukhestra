@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/pending-link";
 import { CalendarDays, ChevronRight, Gamepad2, Users } from "lucide-react";
 import { getGame } from "@/lib/data/games";
 import type { GameId } from "@/lib/types";
@@ -30,7 +30,7 @@ export function TournamentRow({
   const gameInfo = getGame(gameId);
 
   return (
-    <Link href={href} className="admin-tournament-list-card group">
+    <PendingLink href={href} className="admin-tournament-list-card group">
       <div className="admin-tournament-card-heading">
         <div className="admin-tournament-thumb" style={{ background: `linear-gradient(145deg, ${gameInfo.accent}aa, #10131b)` }}>
           {bannerUrl ? <img src={bannerUrl} alt="" loading="lazy" /> : <span>{gameInfo.short}</span>}
@@ -47,6 +47,6 @@ export function TournamentRow({
         <div><CalendarDays aria-hidden /><span><small>Starts</small><strong>{starts}</strong></span></div>
         <div><Users aria-hidden /><span><small>{entryLabel}</small><strong>{teams}</strong></span></div>
       </div>
-    </Link>
+    </PendingLink>
   );
 }

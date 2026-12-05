@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/pending-link";
 import { Calendar, Trophy, Users } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { getGame } from "@/lib/data/games";
@@ -23,7 +23,7 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
   const chessFallback = tournament.game === "chess";
 
   return (
-    <Link
+    <PendingLink
       href={`/tournaments/${tournament.slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-[#12141c] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:ring-red-500/70 hover:shadow-[0_24px_50px_-28px_rgba(220,38,38,0.7)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
@@ -55,7 +55,7 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
         }}
       >
         {tournament.bannerUrl ? (
-          <img src={tournament.bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          <img src={tournament.bannerUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
         ) : chessFallback ? (
           <span className="absolute top-1/2 right-8 -translate-y-1/2 font-serif text-8xl text-white/50 drop-shadow-lg" aria-hidden>♟</span>
         ) : artworkPanel === undefined ? (
@@ -87,6 +87,6 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
           </li>
         </ul>
       </div>
-    </Link>
+    </PendingLink>
   );
 }

@@ -1,15 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { PanelSkeleton } from "@/components/loading/route-skeletons";
 import { TournamentArt } from "@/components/shared/game-art";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Container } from "@/components/shared/container";
-import { MediaPanel } from "@/components/tournaments/media-panel";
 import { OverviewPanel } from "@/components/tournaments/overview-panel";
-import { ParticipantsPanel } from "@/components/tournaments/participants-panel";
+import { TournamentShare } from "@/components/tournaments/tournament-share";
 import { RegisterDialog } from "@/components/tournaments/register-dialog";
-import { ResultsPanel } from "@/components/tournaments/results-panel";
 import { RulesPanel } from "@/components/tournaments/rules-panel";
 import { SchedulePanel } from "@/components/tournaments/schedule-panel";
 import { UpdatesPanel } from "@/components/tournaments/updates-panel";
@@ -26,6 +26,10 @@ import type { Tournament } from "@/lib/types";
 import type { LiveStream } from "@/lib/live-streams";
 import { LiveStreamCard } from "@/components/tournaments/live-stream-card";
 import type { PaymentMethod } from "@/lib/payment-settings";
+
+const ParticipantsPanel = dynamic(() => import("@/components/tournaments/participants-panel").then((mod) => mod.ParticipantsPanel), { loading: () => <PanelSkeleton /> });
+const ResultsPanel = dynamic(() => import("@/components/tournaments/results-panel").then((mod) => mod.ResultsPanel), { loading: () => <PanelSkeleton /> });
+const MediaPanel = dynamic(() => import("@/components/tournaments/media-panel").then((mod) => mod.MediaPanel), { loading: () => <PanelSkeleton /> });
 
 export function TournamentDetail({
   tournament,
@@ -94,6 +98,13 @@ export function TournamentDetail({
             <Button className={`${ctaClass} h-12 px-6`} disabled={!open} onClick={() => setRegisterOpen(true)}>
               {tournament.teamType === "solo" ? "Register as player" : "Register your team"}
             </Button>
+            <TournamentShare
+              title={tournament.title}
+              slug={tournament.slug}
+              game={game.name}
+              startDate={tournament.startDate}
+              endDate={tournament.endDate}
+            />
           </div>
         </Container>
       </section>
@@ -124,16 +135,16 @@ export function TournamentDetail({
             <RulesPanel tournament={tournament} />
           </TabsContent>
           <TabsContent value="participants" className="pt-6">
-            <ParticipantsPanel tournament={tournament} board={board} />
+            {tab === "participants" ? <ParticipantsPanel tournament={tournament} board={board} /> : null}
           </TabsContent>
           <TabsContent value="schedule" className="pt-6">
-            <SchedulePanel tournament={tournament} board={board} />
+            {tab === "schedule" ? <SchedulePanel tournament={tournament} board={board} /> : null}
           </TabsContent>
           <TabsContent value="results" className="pt-6">
-            <ResultsPanel tournament={tournament} board={board} />
+            {tab === "results" ? <ResultsPanel tournament={tournament} board={board} /> : null}
           </TabsContent>
           <TabsContent value="media" className="pt-6">
-            <MediaPanel tournament={tournament} />
+            {tab === "media" ? <MediaPanel tournament={tournament} /> : null}
           </TabsContent>
           <TabsContent value="updates" className="pt-6">
             <UpdatesPanel tournament={tournament} />

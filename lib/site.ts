@@ -1,6 +1,22 @@
+function vercelOrigin() {
+  if (!process.env.VERCEL) return "";
+  const host = (process.env.VERCEL_ENV === "production"
+    ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
+    : process.env.VERCEL_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL)?.trim();
+  return host ? `https://${host.replace(/^https?:\/\//, "")}` : "";
+}
+
+export function siteOrigin() {
+  const configured = process.env.APP_BASE_URL?.trim().replace(/\/$/, "");
+  if (configured && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(configured)) return configured;
+  return vercelOrigin() || "https://khurukshetra.com";
+}
+
 export const site = {
   name: "Khurukshetra",
-  url: "https://khurukshetra.com",
+  get url() {
+    return siteOrigin();
+  },
   title: "Khurukshetra — Nepal's Esports Tournament Platform",
   description:
     "Join Nepal's premier esports tournament platform and compete for glory, recognition, and exciting prize pools.",
@@ -8,7 +24,7 @@ export const site = {
   phone: "+977 1-4544120",
   mobile: "+977 980-1203344",
   hours: "Sunday–Friday, 10:00–18:00 NPT",
-} as const
+}
 
 export const nav = [
   { href: "/", label: "Home" },

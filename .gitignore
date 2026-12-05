@@ -48,4 +48,9 @@ next-env.d.ts
 supabase/migrations/*
 !supabase/migrations/20261205220000_registration_rosters.sql
 !supabase/migrations/20261205223000_payment_settings_checkout.sql
+!supabase/migrations/20261205230000_admin_auth.sql
 !.cursor.md
+
+
+#admin auth setup
+*.admin_auth_setup.md

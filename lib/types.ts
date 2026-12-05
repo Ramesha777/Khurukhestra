@@ -131,6 +131,11 @@ export interface UpdateItem {
   tag: string;
 }
 
+export interface TournamentSponsor {
+  name: string;
+  logoUrl: string;
+}
+
 export interface RuleBook {
   general: string[];
   registration: string[];
@@ -163,6 +168,7 @@ export interface Tournament {
   description: string;
   contactEmail: string;
   bannerUrl?: string;
+  sponsors?: TournamentSponsor[];
   featured?: boolean;
   prizes: PrizeTier[];
   rules: RuleBook;

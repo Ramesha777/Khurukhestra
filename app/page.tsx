@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { CommunityCta } from "@/components/home/community-cta";
+import { CardGridSkeleton } from "@/components/loading/route-skeletons";
 import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { Partners } from "@/components/home/partners";
@@ -8,7 +10,7 @@ import { WhatWeDeliver } from "@/components/home/why-choose-us";
 import { JsonLd } from "@/components/shared/json-ld";
 import { site } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default function HomePage() {
   return (
@@ -28,7 +30,9 @@ export default function HomePage() {
       <Hero />
       <WhatWeDeliver />
       <SupportedGames />
-      <UpcomingTournaments />
+      <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-16"><CardGridSkeleton count={4} /></div>}>
+        <UpcomingTournaments />
+      </Suspense>
       <HowItWorks />
       <CommunityCta />
       <Partners />
