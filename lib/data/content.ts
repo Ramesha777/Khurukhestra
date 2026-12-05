@@ -24,6 +24,11 @@ export const whyChooseUs = [
     icon: "activity",
   },
   {
+    title: "Live Stream Coverage",
+    body: "Watch tournament and match streams without leaving the platform.",
+    icon: "radio",
+  },
+  {
     title: "Secure Registration",
     body: "Safe team entry. A slot is held when the fee and roster are confirmed.",
     icon: "lock",
@@ -37,6 +42,11 @@ export const whyChooseUs = [
     title: "Multi-game Support",
     body: "Tournaments for PUBG, Free Fire, eFootball, Tekken, and more.",
     icon: "gamepad",
+  },
+  {
+    title: "Flexible Entry Types",
+    body: "Run solo, duo, or squad events with the right roster details at signup.",
+    icon: "users",
   },
 ] as const;
 

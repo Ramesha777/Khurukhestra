@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabase } from "@/lib/supabase/server";
+import { registrationMembers } from "@/lib/forms";
 import { buildBracket } from "@/lib/tournaments/bracket";
 import {
   firstIssue,
@@ -32,6 +33,23 @@ function refresh(slug: string) {
 
 function fail(error: string): SectionState {
   return { error, ok: false };
+}
+
+async function registrationForRoster(id: string) {
+  const supabase = createSupabase();
+  const withMembers = await supabase
+    .from("registrations")
+    .select("id, tournament_slug, team_name, captain, members, team_logo_url")
+    .eq("id", id)
+    .maybeSingle();
+  if (withMembers.error && (withMembers.error.code === "42703" || /column .* does not exist/i.test(withMembers.error.message ?? ""))) {
+    return supabase
+      .from("registrations")
+      .select("id, tournament_slug, team_name, captain")
+      .eq("id", id)
+      .maybeSingle();
+  }
+  return withMembers;
 }
 
 export async function saveSectionAction(_state: SectionState, formData: FormData): Promise<SectionState> {
@@ -131,23 +149,21 @@ export async function approveRegistrationAction(formData: FormData) {
   const tournament = await findTournament(slug);
   if (!tournament) back(formData, slug, "missing");
 
-  const { data, error } = await createSupabase()
-    .from("registrations")
-    .select("id, tournament_slug, team_name, captain")
-    .eq("id", registrationId)
-    .maybeSingle();
+  const { data, error } = await registrationForRoster(registrationId);
   if (error || !data || data.tournament_slug !== slug) back(formData, slug, "missing");
 
   const id = `reg-${data.id}`;
   if (tournament.teams.some((team) => team.id === id)) back(formData, slug);
   const name = String(data.team_name).trim();
+  const members = registrationMembers(data as unknown as Record<string, unknown>);
+  const logoUrl = "team_logo_url" in data && typeof data.team_logo_url === "string" ? data.team_logo_url : undefined;
   if (tournament.teams.some((team) => team.name.toLowerCase() === name.toLowerCase())) back(formData, slug, "duplicate");
   if (tournament.teams.length >= tournament.teamLimit) back(formData, slug, "full");
 
   try {
     await saveTournament({
       ...tournament,
-      teams: [...tournament.teams, { id, name, captain: String(data.captain), country: "Nepal", status: "confirmed" }],
+      teams: [...tournament.teams, { id, name, captain: String(data.captain), country: "Nepal", status: "confirmed", members, logoUrl }],
     });
   } catch (cause) {
     console.error(cause);
@@ -182,15 +198,13 @@ export async function setRegistrationStatusAction(slug: string, registrationId: 
   const tournament = await findTournament(slug);
   if (!tournament) return { error: "missing" };
 
-  const { data, error } = await createSupabase()
-    .from("registrations")
-    .select("id, tournament_slug, team_name, captain")
-    .eq("id", registrationId)
-    .maybeSingle();
+  const { data, error } = await registrationForRoster(registrationId);
   if (error || !data || data.tournament_slug !== slug) return { error: "missing" };
 
   const id = `reg-${data.id}`;
   const existing = tournament.teams.find((team) => team.id === id);
+  const members = registrationMembers(data as unknown as Record<string, unknown>);
+  const logoUrl = "team_logo_url" in data && typeof data.team_logo_url === "string" ? data.team_logo_url : undefined;
   try {
     if (existing) {
       await saveTournament({
@@ -203,7 +217,7 @@ export async function setRegistrationStatusAction(slug: string, registrationId: 
       if (tournament.teams.length >= tournament.teamLimit) return { error: "full" };
       await saveTournament({
         ...tournament,
-        teams: [...tournament.teams, { id, name, captain: String(data.captain), country: "Nepal", status }],
+        teams: [...tournament.teams, { id, name, captain: String(data.captain), country: "Nepal", status, members, logoUrl }],
       });
     }
   } catch (cause) {

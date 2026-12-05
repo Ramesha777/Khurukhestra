@@ -10,6 +10,12 @@ export type GameId =
 export type TournamentFormat = "battle-royale" | "battleground" | "bracket" | "league" | "round-robin" | "swiss";
 
 export type ResultsFormat = "table" | "bracket";
+export type TournamentTeamType = "solo" | "duo" | "squad";
+
+export interface TournamentMember {
+  name: string;
+  playerId: string;
+}
 
 export type TournamentStatus =
   | "registration-open"
@@ -35,6 +41,8 @@ export interface Team {
   captain: string;
   country: string;
   status: TeamStatus;
+  members?: TournamentMember[];
+  logoUrl?: string;
 }
 
 export interface PrizeTier {
@@ -148,6 +156,8 @@ export interface Tournament {
   startDate: string;
   endDate: string;
   teamLimit: number;
+  teamType?: TournamentTeamType;
+  teamSize?: number;
   region: string;
   regions: string[];
   description: string;

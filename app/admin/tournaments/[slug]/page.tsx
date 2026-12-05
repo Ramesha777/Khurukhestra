@@ -108,6 +108,8 @@ function Overview({ tournament }: { tournament: Tournament }) {
     startDate: tournament.startDate,
     endDate: tournament.endDate,
     teamLimit: tournament.teamLimit,
+    teamType: tournament.teamType ?? "squad",
+    teamSize: tournament.teamType === "solo" ? 1 : tournament.teamType === "duo" ? 2 : tournament.teamSize ?? 4,
     region: tournament.region,
     description: tournament.description,
     contactEmail: tournament.contactEmail,

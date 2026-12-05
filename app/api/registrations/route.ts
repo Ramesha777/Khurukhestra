@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { findTournament } from "@/lib/tournaments/store";
-import { textValue, validateRegistration } from "@/lib/forms";
+import { registrationMembers, textValue, validateRegistration } from "@/lib/forms";
 import { canRegister } from "@/lib/labels";
 import { createSupabase } from "@/lib/supabase/server";
+import { paymentMethodIds, readPaymentSettings } from "@/lib/payment-settings";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -11,8 +12,19 @@ export async function POST(request: Request) {
   }
 
   const input = body as Record<string, unknown>;
-  const errors = validateRegistration(input);
   const tournament = await findTournament(textValue(input, "tournamentSlug"));
+  const teamType = tournament?.teamType ?? "squad";
+  const teamSize = teamType === "solo" ? 1 : teamType === "duo" ? 2 : tournament?.teamSize ?? 4;
+  const errors = validateRegistration(input, teamType, teamSize);
+  const paymentMethod = textValue(input, "paymentMethod");
+  if (!paymentMethodIds.some((id) => id === paymentMethod)) {
+    errors.paymentMethod = "Choose a valid payment method.";
+  } else {
+    const paymentSettings = await readPaymentSettings();
+    if (!paymentSettings.ready || !paymentSettings.methods.some((method) => method.id === paymentMethod && method.enabled)) {
+      errors.paymentMethod = "This payment method is unavailable. Please choose another method or contact the organizer.";
+    }
+  }
   if (!tournament || !canRegister(tournament.status)) {
     errors.form = "Registration is closed for this tournament.";
   }
@@ -20,17 +32,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, errors }, { status: 400 });
   }
 
+  const members = registrationMembers(input);
+  const captain = members[0]?.name ?? "";
+  const screenshotKey = textValue(input, "paymentScreenshotKey");
+  const proof = await createSupabase().storage.from("registration-proofs").createSignedUrl(screenshotKey, 30);
+  if (proof.error) {
+    return NextResponse.json({ ok: false, errors: { paymentScreenshotKey: "Upload a valid payment screenshot." } }, { status: 400 });
+  }
   const entry = {
     tournament_slug: tournament.slug,
-    team_name: textValue(input, "teamName"),
-    captain: textValue(input, "captain"),
+    team_name: teamType === "solo" ? captain : textValue(input, "teamName"),
+    captain,
     email: textValue(input, "email"),
     phone: textValue(input, "phone"),
     transaction_id: textValue(input, "transactionId"),
+    members,
+    payment_method: paymentMethod,
+    team_logo_url: textValue(input, "teamLogoUrl") || null,
+    payment_screenshot_key: screenshotKey,
   };
   const supabase = createSupabase();
   let saved = await supabase.from("registrations").insert(entry).select("id").single();
-  if (saved.error && (saved.error.code === "42703" || /column .* does not exist/i.test(saved.error.message ?? ""))) {
+  if (saved.error && /transaction_id/i.test(saved.error.message ?? "")) {
     const { transaction_id: _transactionId, ...withoutTransaction } = entry;
     saved = await supabase.from("registrations").insert(withoutTransaction).select("id").single();
   }
@@ -38,6 +61,9 @@ export async function POST(request: Request) {
 
   if (error || !data) {
     console.error(error);
+    if (/members|payment_method|team_logo_url|payment_screenshot_key/i.test(error?.message ?? "")) {
+      return NextResponse.json({ ok: false, errors: { form: "Apply the registration and payment checkout migrations in Supabase before accepting entries." } }, { status: 503 });
+    }
     return NextResponse.json({ ok: false, errors: { form: "Registration could not be saved." } }, { status: 500 });
   }
 

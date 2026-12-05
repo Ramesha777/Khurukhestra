@@ -46,4 +46,6 @@ next-env.d.ts
 
 #supabase/migrations
 supabase/migrations/*
+!supabase/migrations/20261205220000_registration_rosters.sql
+!supabase/migrations/20261205223000_payment_settings_checkout.sql
 !.cursor.md

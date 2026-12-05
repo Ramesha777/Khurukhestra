@@ -9,6 +9,7 @@ import { isTournamentTab, type TournamentTab } from "@/lib/data/tournaments";
 import { findTournament } from "@/lib/tournaments/store";
 import { site } from "@/lib/site";
 import { findTournamentStream } from "@/lib/live-stream-queries";
+import { readPaymentSettings } from "@/lib/payment-settings";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -41,6 +42,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const game = getGame(tournament.game);
   const board = isBattlegroundFormat(tournament.format) ? await loadBattleground(tournament) : null;
   const liveStream = await findTournamentStream(tournament.slug);
+  const paymentSettings = await readPaymentSettings();
 
   return (
     <>
@@ -72,7 +74,13 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           sport: game.name,
         }}
       />
-      <TournamentDetail tournament={tournament} initialTab={initialTab} board={board} liveStream={liveStream} />
+      <TournamentDetail
+        tournament={tournament}
+        initialTab={initialTab}
+        board={board}
+        liveStream={liveStream}
+        paymentMethods={paymentSettings.methods.filter((method) => method.enabled)}
+      />
     </>
   );
 }

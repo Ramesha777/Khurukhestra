@@ -42,42 +42,25 @@ export default async function AdminTournamentsPage() {
           New tournament
         </Link>
       </div>
-      <section className="card table-card">
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Tournament</th>
-                <th>Game</th>
-                <th>Status</th>
-                <th>Starts</th>
-                <th>Teams</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {tournaments.length ? (
-                tournaments.map((tournament) => (
-                  <TournamentRow
-                    key={tournament.slug}
-                    slug={tournament.slug}
-                    title={tournament.title}
-                    note={tournament.featured ? "On the home page" : "Hidden from the home page"}
-                    game={getGame(tournament.game).name}
-                    status={statusLabel[tournament.status]}
-                    starts={tournament.startDate}
-                    teams={`${tournament.teams.length} / ${tournament.teamLimit}`}
-                  />
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6}>No tournaments yet.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div className="admin-tournament-grid">
+        {tournaments.length ? tournaments.map((tournament) => (
+          <TournamentRow
+            key={tournament.slug}
+            slug={tournament.slug}
+            title={tournament.title}
+            note={tournament.featured ? "On the home page" : "Hidden from the home page"}
+            game={getGame(tournament.game).name}
+            gameId={tournament.game}
+            bannerUrl={tournament.bannerUrl}
+            status={statusLabel[tournament.status]}
+            starts={tournament.startDate}
+            teams={`${tournament.teams.length} / ${tournament.teamLimit}`}
+            entryLabel={tournament.teamType === "solo" ? "Players" : "Teams"}
+          />
+        )) : (
+          <p className="admin-tournament-empty">No tournaments yet.</p>
+        )}
+      </div>
     </AdminShell>
   );
 }

@@ -3,7 +3,7 @@ import { buildRules } from "@/lib/data/rules";
 import { site } from "@/lib/site";
 import { ensureBracket } from "@/lib/tournaments/bracket";
 import { statusFromDates } from "@/lib/tournaments/status";
-import type { GameId, ResultsFormat, Tournament, TournamentFormat, TournamentStatus } from "@/lib/types";
+import type { GameId, ResultsFormat, Tournament, TournamentFormat, TournamentStatus, TournamentTeamType } from "@/lib/types";
 
 export type TournamentFields = {
   slug: string;
@@ -19,6 +19,8 @@ export type TournamentFields = {
   startDate: string;
   endDate: string;
   teamLimit: number;
+  teamType: TournamentTeamType;
+  teamSize: number;
   region: string;
   description: string;
   contactEmail: string;
@@ -30,6 +32,7 @@ export type TournamentFields = {
 const formats = new Set<TournamentFormat>(["battle-royale", "battleground", "bracket", "league", "round-robin", "swiss"]);
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const teamTypes = new Set<TournamentTeamType>(["solo", "duo", "squad"]);
 
 export function slugify(value: string) {
   return value
@@ -74,6 +77,9 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   const prizePool = Number(text(formData, "prizePool"));
   const registrationFee = Number(text(formData, "registrationFee"));
   const teamLimit = Number(text(formData, "teamLimit"));
+  const teamType = text(formData, "teamType") as TournamentTeamType;
+  const requestedTeamSize = Number(text(formData, "teamSize"));
+  const teamSize = teamType === "solo" ? 1 : teamType === "duo" ? 2 : requestedTeamSize;
   const registrationOpens = text(formData, "registrationOpens");
   const registrationDeadline = text(formData, "registrationDeadline");
   const startDate = text(formData, "startDate");
@@ -83,6 +89,10 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.slug = "Use a short lowercase slug, like kathmandu-royale.";
   if (!games.some((item) => item.id === game)) errors.game = "Choose a game.";
   if (!formats.has(format)) errors.format = "Choose a format.";
+  if (!teamTypes.has(teamType)) errors.teamType = "Choose a tournament type.";
+  if (teamType === "squad" && (!Number.isInteger(teamSize) || teamSize < 3 || teamSize > 8)) {
+    errors.teamSize = "Squads must have between 3 and 8 players.";
+  }
   if (organizer.length < 2) errors.organizer = "Organizer is required.";
   if (region.length < 2) errors.region = "Region is required.";
   if (description.length < 12) errors.description = "Add a short description.";
@@ -126,6 +136,8 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
     startDate,
     endDate,
     teamLimit,
+    teamType,
+    teamSize,
     region,
     description,
     contactEmail,
@@ -162,6 +174,8 @@ export function tournamentFromFields(fields: TournamentFields, existing?: Tourna
     startDate: fields.startDate,
     endDate: fields.endDate,
     teamLimit: fields.teamLimit,
+    teamType: fields.teamType,
+    teamSize: fields.teamSize,
     region: fields.region,
     regions: [fields.region],
     description: fields.description,
@@ -203,6 +217,8 @@ export function blankTournamentFields(): TournamentFields {
     startDate: "",
     endDate: "",
     teamLimit: 16,
+    teamType: "squad",
+    teamSize: 4,
     region: "Nepal",
     description: "",
     contactEmail: site.email,

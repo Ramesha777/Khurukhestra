@@ -45,7 +45,8 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
       if (allowed && !allowed.has(team.id)) return false;
       if (!needle) return true;
       const groups = (membership.get(team.id) ?? []).join(" ");
-      return `${team.name} ${team.captain} ${team.country} ${groups}`.toLowerCase().includes(needle);
+      const roster = team.members?.flatMap((member) => [member.name, member.playerId]).join(" ") ?? "";
+      return `${team.name} ${team.captain} ${team.country} ${groups} ${roster}`.toLowerCase().includes(needle);
     });
   }, [membership, query, selected, tournament.teams]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -57,7 +58,7 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="text-sm text-zinc-300" htmlFor="team-search">
-            Search teams
+            {tournament.teamType === "solo" ? "Search players" : "Search teams"}
             <Input
               id="team-search"
               value={query}
@@ -65,7 +66,7 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
                 setQuery(event.target.value);
                 setPage(1);
               }}
-              placeholder="Team, captain, or country"
+              placeholder={tournament.teamType === "solo" ? "Player or game ID" : "Team, player, or game ID"}
               className={`${fieldClass} mt-2 sm:w-80`}
             />
           </label>
@@ -83,7 +84,7 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
           ) : null}
         </div>
         <p className="text-sm text-zinc-400">
-          {filtered.length} of {tournament.teamLimit} slots listed
+          {filtered.length} of {tournament.teamLimit} {tournament.teamType === "solo" ? "players" : "teams"} listed
         </p>
       </div>
       {filtersOpen && groupOptions.length ? (
@@ -121,7 +122,7 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-white/[0.04] text-xs tracking-wide text-zinc-400 uppercase">
             <tr>
-              <th className="px-4 py-3 font-medium">Team</th>
+              <th className="px-4 py-3 font-medium">{tournament.teamType === "solo" ? "Player" : "Team"}</th>
               <th className="px-4 py-3 font-medium">Captain</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium">Country</th>
@@ -135,13 +136,20 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <span className="grid size-9 place-items-center rounded-lg bg-white/10 font-heading text-xs text-red-300">
-                        {team.name
+                        {team.logoUrl ? <img src={team.logoUrl} alt="" className="size-full rounded-lg object-cover" /> : team.name
                           .split(" ")
                           .slice(0, 2)
                           .map((part) => part[0])
                           .join("")}
                       </span>
-                      <span className="font-medium text-white">{team.name}</span>
+                      <span>
+                        <span className="block font-medium text-white">{team.name}</span>
+                        {team.members?.length ? (
+                          <span className="mt-1 block max-w-sm text-xs leading-relaxed text-zinc-500">
+                            {team.members.map((member) => `${member.name} · ${member.playerId}`).join("  /  ")}
+                          </span>
+                        ) : null}
+                      </span>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-zinc-300">{team.captain}</td>

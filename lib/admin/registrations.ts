@@ -1,7 +1,9 @@
 import { games } from "@/lib/data/games";
 import { createSupabase } from "@/lib/supabase/server";
+import { registrationMembers } from "@/lib/forms";
+import { paymentMethodIds, type PaymentMethodId } from "@/lib/payment-settings";
 import { listTournaments } from "@/lib/tournaments/store";
-import type { TeamStatus, TournamentStatus } from "@/lib/types";
+import type { TeamStatus, TournamentMember, TournamentStatus, TournamentTeamType } from "@/lib/types";
 
 export type RegistrationRecord = {
   id: string;
@@ -20,6 +22,11 @@ export type RegistrationRecord = {
   submitted: string;
   teamStatus: TeamStatus;
   transactionId: string;
+  members: TournamentMember[];
+  teamType: TournamentTeamType;
+  paymentMethod: PaymentMethodId | "";
+  teamLogoUrl: string;
+  paymentScreenshotUrl: string;
 };
 
 export type RegistrationGameCard = {
@@ -51,30 +58,23 @@ const submitted = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
-function columnMissing(error: { code?: string; message?: string }) {
-  return error.code === "42703" || /column .* does not exist/i.test(error.message ?? "");
-}
-
 export async function listRegistrations(): Promise<RegistrationRecord[]> {
   const supabase = createSupabase();
-  const withTransaction = await supabase
+  const { data, error } = await supabase
     .from("registrations")
-    .select("id, tournament_slug, team_name, captain, email, phone, transaction_id, created_at")
+    .select("*")
     .order("created_at", { ascending: false });
-  const fallback = withTransaction.error && columnMissing(withTransaction.error)
-    ? await supabase
-        .from("registrations")
-        .select("id, tournament_slug, team_name, captain, email, phone, created_at")
-        .order("created_at", { ascending: false })
-    : null;
-  const data = fallback ? fallback.data : withTransaction.data;
-  const error = fallback ? fallback.error : withTransaction.error;
-
   if (error) throw new Error(error.message);
 
+  const rows = data ?? [];
+  const proofKeys = rows.flatMap((row) => typeof row.payment_screenshot_key === "string" ? [row.payment_screenshot_key] : []);
+  const signed = proofKeys.length
+    ? await supabase.storage.from("registration-proofs").createSignedUrls(proofKeys, 3600)
+    : null;
+  const proofUrls = new Map((signed?.data ?? []).flatMap((item) => item.signedUrl ? [[item.path, item.signedUrl] as const] : []));
   const events = new Map((await listTournaments()).map((tournament) => [tournament.slug, tournament]));
 
-  return (data ?? []).map((row) => {
+  return rows.map((row) => {
     const tournament = events.get(row.tournament_slug);
     const game = games.find((item) => item.id === tournament?.game);
     const team = tournament?.teams.find((item) => item.id === `reg-${row.id}`);
@@ -95,6 +95,11 @@ export async function listRegistrations(): Promise<RegistrationRecord[]> {
       submitted: submitted.format(new Date(row.created_at)),
       teamStatus: team?.status ?? "pending",
       transactionId: "transaction_id" in row && typeof row.transaction_id === "string" ? row.transaction_id : "",
+      members: registrationMembers({ members: "members" in row ? row.members : [] }),
+      teamType: tournament?.teamType ?? "squad",
+      paymentMethod: paymentMethodIds.find((id) => id === row.payment_method) ?? "",
+      teamLogoUrl: typeof row.team_logo_url === "string" ? row.team_logo_url : "",
+      paymentScreenshotUrl: typeof row.payment_screenshot_key === "string" ? proofUrls.get(row.payment_screenshot_key) ?? "" : "",
     };
   });
 }
@@ -106,12 +111,13 @@ export type TournamentRegistration = {
   email: string;
   phone: string;
   submitted: string;
+  members: TournamentMember[];
 };
 
 export async function listTournamentRegistrations(slug: string): Promise<TournamentRegistration[]> {
   const { data, error } = await createSupabase()
     .from("registrations")
-    .select("id, team_name, captain, email, phone, created_at")
+    .select("*")
     .eq("tournament_slug", slug)
     .order("created_at", { ascending: true });
 
@@ -124,6 +130,7 @@ export async function listTournamentRegistrations(slug: string): Promise<Tournam
     email: row.email,
     phone: row.phone,
     submitted: submitted.format(new Date(row.created_at)),
+    members: registrationMembers({ members: "members" in row ? row.members : [] }),
   }));
 }
 

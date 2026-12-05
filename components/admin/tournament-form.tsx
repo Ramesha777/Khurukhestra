@@ -10,7 +10,7 @@ import { formatFilterLabel, formatOptions, isBattlegroundFormat, statusLabel } f
 import { statusFromDates } from "@/lib/tournaments/status";
 import { fieldClass } from "@/lib/styles";
 import type { TournamentFields } from "@/lib/tournaments/form";
-import type { ResultsFormat, TournamentFormat } from "@/lib/types";
+import type { ResultsFormat, TournamentFormat, TournamentTeamType } from "@/lib/types";
 import { createTournamentAction, updateTournamentAction, type TournamentFormState } from "@/app/admin/tournaments/actions";
 
 const resultsFormats: { value: ResultsFormat; label: string }[] = [
@@ -33,6 +33,8 @@ export function TournamentForm({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [format, setFormat] = useState<TournamentFormat>(isBattlegroundFormat(values.format) ? "battleground" : values.format);
+  const [teamType, setTeamType] = useState<TournamentTeamType>(values.teamType);
+  const [teamSize, setTeamSize] = useState(values.teamSize);
   const errors = state.errors;
   const preview = /^https?:\/\//i.test(bannerUrl.trim());
 
@@ -131,6 +133,37 @@ export function TournamentForm({
             </p>
           ) : null}
         </Field>
+        <Field label="Tournament type" htmlFor="teamType" error={errors.teamType}>
+          <select
+            id="teamType"
+            name="teamType"
+            className={`${fieldClass} rounded-md border border-white/15 px-3 text-sm`}
+            value={teamType}
+            onChange={(event) => {
+              const next = event.target.value as TournamentTeamType;
+              setTeamType(next);
+              setTeamSize(next === "solo" ? 1 : next === "duo" ? 2 : 4);
+            }}
+          >
+            <option value="solo">Solo · 1 player</option>
+            <option value="duo">Duo · 2 players</option>
+            <option value="squad">Squad · team</option>
+          </select>
+        </Field>
+        {teamType === "squad" ? (
+          <Field label="Players per squad" htmlFor="teamSize" error={errors.teamSize}>
+            <Input
+              id="teamSize"
+              name="teamSize"
+              type="number"
+              min={3}
+              max={8}
+              className={fieldClass}
+              value={teamSize}
+              onChange={(event) => setTeamSize(Number(event.target.value))}
+            />
+          </Field>
+        ) : <input type="hidden" name="teamSize" value={teamSize} />}
         <Field label="Status" htmlFor="status">
           <div id="status" className="admin-status-note">
             <span className="admin-status-pill">{statusLabel[statusFromDates(values)]}</span>

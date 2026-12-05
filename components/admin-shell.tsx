@@ -9,6 +9,7 @@ const links = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/tournaments", label: "Tournaments" },
   { href: "/admin/registrations", label: "Registrations" },
+  { href: "/admin/payments", label: "Payments" },
 ];
 
 export function AdminShell({

@@ -1,3 +1,5 @@
+import type { TournamentMember, TournamentTeamType } from "@/lib/types";
+
 export type FieldErrors = Record<string, string>;
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,12 +49,45 @@ export function validateTeam(input: Record<string, unknown>) {
   return errors;
 }
 
-export function validateRegistration(input: Record<string, unknown>) {
+export function registrationMembers(input: Record<string, unknown>): TournamentMember[] {
+  if (!Array.isArray(input.members)) return [];
+  return input.members.map((member) => {
+    if (!member || typeof member !== "object") return { name: "", playerId: "" };
+    const values = member as Record<string, unknown>;
+    return {
+      name: typeof values.name === "string" ? values.name.trim() : "",
+      playerId: typeof values.playerId === "string" ? values.playerId.trim() : "",
+    };
+  });
+}
+
+export function validateRegistration(
+  input: Record<string, unknown>,
+  teamType: TournamentTeamType = "squad",
+  teamSize = teamType === "solo" ? 1 : teamType === "duo" ? 2 : 4,
+) {
   const errors: FieldErrors = {};
-  requireText(errors, textValue(input, "teamName"), "teamName", "Team name");
-  requireText(errors, textValue(input, "captain"), "captain", "Captain name");
+  if (teamType !== "solo") requireText(errors, textValue(input, "teamName"), "teamName", "Team name");
+  const members = registrationMembers(input);
+  if (members.length !== teamSize) {
+    errors.members = `Add exactly ${teamSize} ${teamSize === 1 ? "player" : "players"}.`;
+  }
+  members.slice(0, teamSize).forEach((member, index) => {
+    requireText(errors, member.name, `memberName.${index}`, `Player ${index + 1} name`);
+    requireText(errors, member.playerId, `playerId.${index}`, `Player ${index + 1} game ID`);
+  });
   requireEmail(errors, textValue(input, "email"));
   requirePhone(errors, textValue(input, "phone"));
+  const paymentMethod = textValue(input, "paymentMethod");
+  if (!paymentMethod) errors.paymentMethod = "Choose a payment method.";
+  const logoUrl = textValue(input, "teamLogoUrl");
+  if (logoUrl && (!/^https?:\/\//i.test(logoUrl) || logoUrl.length > 600)) {
+    errors.teamLogoUrl = "Use a valid image URL.";
+  }
+  const screenshotKey = textValue(input, "paymentScreenshotKey");
+  if (!/^proofs\/[0-9a-f-]{36}\.(?:jpg|png|webp|gif)$/i.test(screenshotKey)) {
+    errors.paymentScreenshotKey = "Upload your payment screenshot.";
+  }
   const transactionId = textValue(input, "transactionId");
   if (transactionId.length < 4 || transactionId.length > 40) {
     errors.transactionId = "Enter the transaction ID from the payment (4 to 40 characters).";

@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { setRegistrationStatusAction } from "@/app/admin/tournaments/section-actions";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { RegistrationRecord } from "@/lib/admin/registrations";
+import { paymentMethodLabels } from "@/lib/payment-settings";
 import { teamStatusLabel, teamStatusTone } from "@/lib/labels";
 import { teamStatuses } from "@/lib/tournaments/sections";
 import type { TeamStatus } from "@/lib/types";
@@ -28,13 +29,18 @@ function StatusPill({ status }: { status: TeamStatus }) {
   return <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${teamStatusTone[status]}`}>{teamStatusLabel[status]}</span>;
 }
 
-function ProofSlot({ title }: { title: string }) {
+function ProofPreview({ title, url }: { title: string; url: string }) {
   return (
-    <div className="grid min-h-72 place-items-center rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-6 text-center">
-      <span>
-        <span className="block text-lg text-zinc-200">{title}</span>
-        <span className="mt-2 block text-sm text-zinc-500">Screenshot from the team</span>
-      </span>
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+      <h3 className="px-4 py-3 text-sm font-medium text-zinc-200">{title}</h3>
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer" className="block">
+          <img src={url} alt={title} className="max-h-72 w-full bg-black/30 object-contain" />
+          <span className="block px-4 py-2 text-xs text-zinc-500">Open full image</span>
+        </a>
+      ) : (
+        <div className="grid min-h-36 place-items-center border-t border-white/10 px-4 text-sm text-zinc-500">No image uploaded</div>
+      )}
     </div>
   );
 }
@@ -106,7 +112,8 @@ export function RegistrationTable({ rows, returnTo }: { rows: RegistrationRecord
   }, [rows]);
   const tournaments = useMemo(() => ["All tournaments", ...new Set(rows.map((row) => row.tournament))], [rows]);
   const found = rows.filter((row) => {
-    const haystack = [row.teamName, row.captain, row.email, row.phone, row.tournament, row.transactionId].join(" ").toLowerCase();
+    const roster = row.members.flatMap((member) => [member.name, member.playerId]);
+    const haystack = [row.teamName, row.captain, row.email, row.phone, row.tournament, row.transactionId, ...roster].join(" ").toLowerCase();
     const matchesQuery = haystack.includes(query.trim().toLowerCase());
     const matchesTournament = tournament === "All tournaments" || row.tournament === tournament;
     return matchesQuery && matchesTournament;
@@ -226,8 +233,28 @@ export function RegistrationTable({ rows, returnTo }: { rows: RegistrationRecord
                       </dd>
                     </div>
                     <div>
+                      <dt className="text-zinc-500">Payment method</dt>
+                      <dd className="mt-1 text-base text-white">
+                        {selected.paymentMethod ? paymentMethodLabels[selected.paymentMethod] : "Not recorded"}
+                      </dd>
+                    </div>
+                    <div>
                       <dt className="text-zinc-500">Transaction ID</dt>
                       <dd className="mt-1 text-base text-white">{selected.transactionId || "Not provided"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-zinc-500">{selected.teamType === "solo" ? "Player" : "Team roster"}</dt>
+                      {selected.members.length ? (
+                        <dd className="mt-2 space-y-2">
+                          {selected.members.map((member, index) => (
+                            <div key={`${member.playerId}-${index}`} className="rounded-lg border border-white/10 px-3 py-2 text-sm">
+                              <span className="text-white">{member.name}</span>
+                              <span className="ml-2 text-zinc-500">ID: {member.playerId}</span>
+                              {index === 0 && selected.teamType !== "solo" ? <span className="ml-2 text-xs text-red-300">Captain</span> : null}
+                            </div>
+                          ))}
+                        </dd>
+                      ) : <dd className="mt-1 text-sm text-zinc-500">No player details were recorded.</dd>}
                     </div>
                   </dl>
                   <p className="text-sm leading-relaxed text-zinc-400">{message}</p>
@@ -244,8 +271,8 @@ export function RegistrationTable({ rows, returnTo }: { rows: RegistrationRecord
                   </div>
                 </div>
                 <div className="grid gap-4">
-                  <ProofSlot title="Team / player logo" />
-                  <ProofSlot title="Payment proof" />
+                  <ProofPreview title="Team / player logo" url={selected.teamLogoUrl} />
+                  <ProofPreview title="Payment screenshot" url={selected.paymentScreenshotUrl} />
                 </div>
               </div>
             </>

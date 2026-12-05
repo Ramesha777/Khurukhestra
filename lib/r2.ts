@@ -38,14 +38,18 @@ export function bannerExtension(type: string) {
   return types[type];
 }
 
-export async function uploadBanner(file: { type: string; bytes: Uint8Array }, slug: string) {
+export async function uploadBanner(
+  file: { type: string; bytes: Uint8Array },
+  slug: string,
+  folder: "tournaments" | "payments" | "registrations" = "tournaments",
+) {
   const extension = bannerExtension(file.type);
   if (!extension) throw new Error("Use a JPG, PNG, WEBP, or GIF image.");
   if (file.bytes.byteLength > bannerByteLimit) throw new Error("Image must be 8 MB or smaller.");
 
   const { bucket, client, publicBaseUrl } = r2Config();
   const safeSlug = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "tournament";
-  const key = `tournaments/${safeSlug}-${Date.now()}.${extension}`;
+  const key = `${folder}/${safeSlug}-${Date.now()}.${extension}`;
 
   await client.send(
     new PutObjectCommand({

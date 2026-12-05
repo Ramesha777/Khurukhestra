@@ -1,48 +1,52 @@
-"use client";
-
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronRight, Gamepad2, Users } from "lucide-react";
+import { getGame } from "@/lib/data/games";
+import type { GameId } from "@/lib/types";
 
 export function TournamentRow({
   slug,
   title,
   note,
   game,
+  gameId,
+  bannerUrl,
   status,
   starts,
   teams,
+  entryLabel,
 }: {
   slug: string;
   title: string;
   note: string;
   game: string;
+  gameId: GameId;
+  bannerUrl?: string;
   status: string;
   starts: string;
   teams: string;
+  entryLabel: string;
 }) {
-  const router = useRouter();
   const href = `/admin/tournaments/${slug}`;
+  const gameInfo = getGame(gameId);
 
   return (
-    <tr className="cursor-pointer transition-colors hover:bg-white/[0.04]" onClick={() => router.push(href)}>
-      <td>
-        <div className="team">
-          <span>
-            <Link href={href} className="text-white hover:text-red-300" onClick={(event) => event.stopPropagation()}>
-              {title}
-            </Link>
-            <small style={{ display: "block", fontSize: 8, color: "#81899e", fontWeight: 400 }}>{note}</small>
-          </span>
+    <Link href={href} className="admin-tournament-list-card group">
+      <div className="admin-tournament-card-heading">
+        <div className="admin-tournament-thumb" style={{ background: `linear-gradient(145deg, ${gameInfo.accent}aa, #10131b)` }}>
+          {bannerUrl ? <img src={bannerUrl} alt="" loading="lazy" /> : <span>{gameInfo.short}</span>}
         </div>
-      </td>
-      <td>{game}</td>
-      <td>{status}</td>
-      <td>{starts}</td>
-      <td>{teams}</td>
-      <td style={{ width: 28, textAlign: "right" }}>
-        <ChevronRight size={14} style={{ color: "#81899e" }} aria-hidden />
-      </td>
-    </tr>
+        <div className="min-w-0 flex-1">
+          <h2>{title}</h2>
+          <p>{note}</p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-red-300" aria-hidden />
+      </div>
+      <div className="admin-tournament-card-meta">
+        <div><Gamepad2 aria-hidden /><span><small>Game</small><strong>{game}</strong></span></div>
+        <div><span className="admin-tournament-status-dot" /><span><small>Status</small><strong>{status}</strong></span></div>
+        <div><CalendarDays aria-hidden /><span><small>Starts</small><strong>{starts}</strong></span></div>
+        <div><Users aria-hidden /><span><small>{entryLabel}</small><strong>{teams}</strong></span></div>
+      </div>
+    </Link>
   );
 }

@@ -25,17 +25,20 @@ import { ctaClass } from "@/lib/styles";
 import type { Tournament } from "@/lib/types";
 import type { LiveStream } from "@/lib/live-streams";
 import { LiveStreamCard } from "@/components/tournaments/live-stream-card";
+import type { PaymentMethod } from "@/lib/payment-settings";
 
 export function TournamentDetail({
   tournament,
   initialTab,
   board = null,
   liveStream = null,
+  paymentMethods = [],
 }: {
   tournament: Tournament;
   initialTab: TournamentTab;
   board?: BattlegroundBoard | null;
   liveStream?: LiveStream | null;
+  paymentMethods?: PaymentMethod[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -63,11 +66,21 @@ export function TournamentDetail({
               <dd className="font-medium text-white">{formatNpr(tournament.prizePool)}</dd>
             </div>
             <div>
+              <dt className="text-zinc-400">Entry type</dt>
+              <dd className="font-medium text-white">
+                {tournament.teamType === "solo"
+                  ? "Solo · 1 player"
+                  : tournament.teamType === "duo"
+                    ? "Duo · 2 players"
+                    : `Squad · ${tournament.teamSize ?? 4} players`}
+              </dd>
+            </div>
+            <div>
               <dt className="text-zinc-400">Dates</dt>
               <dd className="text-white">{formatDateRange(tournament.startDate, tournament.endDate)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-400">Teams</dt>
+              <dt className="text-zinc-400">{tournament.teamType === "solo" ? "Players" : "Teams"}</dt>
               <dd className="text-white">
                 {tournament.teams.length} / {tournament.teamLimit}
               </dd>
@@ -79,7 +92,7 @@ export function TournamentDetail({
           </dl>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button className={`${ctaClass} h-12 px-6`} disabled={!open} onClick={() => setRegisterOpen(true)}>
-              Register your team
+              {tournament.teamType === "solo" ? "Register as player" : "Register your team"}
             </Button>
           </div>
         </Container>
@@ -127,7 +140,7 @@ export function TournamentDetail({
           </TabsContent>
         </Tabs>
       </Container>
-      <RegisterDialog tournament={tournament} open={registerOpen} onOpenChange={setRegisterOpen} />
+      <RegisterDialog tournament={tournament} paymentMethods={paymentMethods} open={registerOpen} onOpenChange={setRegisterOpen} />
     </article>
   );
 }

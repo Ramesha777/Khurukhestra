@@ -173,7 +173,7 @@ export function TournamentExplorer({
       ) : null}
 
       {results.length ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {results.map((tournament) => (
             <TournamentCard key={tournament.slug} tournament={tournament} />
           ))}
