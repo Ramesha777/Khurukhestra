@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { TournamentCard } from "@/components/tournaments/tournament-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,15 +10,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { games } from "@/lib/data/games";
 import { statusOrder } from "@/lib/data/content";
-import { tournaments } from "@/lib/data/tournaments";
 import { formatNpr } from "@/lib/format";
-import { formatFilterLabel, statusLabel } from "@/lib/labels";
+import { formatFilterLabel, formatOptions, matchesFormatFilter, statusLabel } from "@/lib/labels";
 import { fieldClass } from "@/lib/styles";
-import type { GameId, TournamentFormat, TournamentStatus } from "@/lib/types";
+import type { GameId, Tournament, TournamentFormat, TournamentStatus } from "@/lib/types";
 
 const prizeMax = 1000000;
 
-export function TournamentExplorer({ initialGame = "all" }: { initialGame?: string }) {
+export function TournamentExplorer({
+  tournaments,
+  initialGame = "all",
+}: {
+  tournaments: Tournament[];
+  initialGame?: string;
+}) {
   const [query, setQuery] = useState("");
   const [game, setGame] = useState<GameId | "all">(
     games.some((item) => item.id === initialGame) ? (initialGame as GameId) : "all",
@@ -25,6 +31,7 @@ export function TournamentExplorer({ initialGame = "all" }: { initialGame?: stri
   const [format, setFormat] = useState<TournamentFormat | "all">("all");
   const [status, setStatus] = useState<TournamentStatus | "all">("all");
   const [range, setRange] = useState([0, prizeMax]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -34,7 +41,7 @@ export function TournamentExplorer({ initialGame = "all" }: { initialGame?: stri
         const haystack = `${tournament.title} ${tournament.organizer} ${gameName}`.toLowerCase();
         if (needle && !haystack.includes(needle)) return false;
         if (game !== "all" && tournament.game !== game) return false;
-        if (format !== "all" && tournament.format !== format) return false;
+        if (!matchesFormatFilter(format, tournament.format)) return false;
         if (status !== "all" && tournament.status !== status) return false;
         if (tournament.prizePool < range[0] || tournament.prizePool > range[1]) return false;
         return true;
@@ -43,13 +50,47 @@ export function TournamentExplorer({ initialGame = "all" }: { initialGame?: stri
         (a, b) =>
           statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status) || a.startDate.localeCompare(b.startDate),
       );
-  }, [format, game, query, range, status]);
+  }, [format, game, query, range, status, tournaments]);
 
   const filtersActive = query || game !== "all" || format !== "all" || status !== "all" || range[0] !== 0 || range[1] !== prizeMax;
 
   return (
     <div className="space-y-8">
-      <form className="grid gap-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 sm:p-5 lg:grid-cols-4" onSubmit={(event) => event.preventDefault()}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-zinc-400">
+          {results.length} tournament{results.length === 1 ? "" : "s"}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {filtersActive ? (
+            <button
+              type="button"
+              className="text-sm text-red-400 hover:text-white"
+              onClick={() => {
+                setQuery("");
+                setGame("all");
+                setFormat("all");
+                setStatus("all");
+                setRange([0, prizeMax]);
+              }}
+            >
+              Clear filters
+            </button>
+          ) : null}
+          <Button
+            type="button"
+            variant={filtersOpen ? "secondary" : "outline"}
+            aria-expanded={filtersOpen}
+            aria-controls="tournament-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            <SlidersHorizontal className="size-4" />
+            {filtersOpen ? "Hide filters" : "Filter"}
+          </Button>
+        </div>
+      </div>
+
+      {filtersOpen ? (
+      <form id="tournament-filters" className="grid gap-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 sm:p-5 lg:grid-cols-4" onSubmit={(event) => event.preventDefault()}>
         <div className="space-y-2 lg:col-span-4">
           <Label htmlFor="tournament-search">Search tournament</Label>
           <div className="relative">
@@ -87,9 +128,9 @@ export function TournamentExplorer({ initialGame = "all" }: { initialGame?: stri
             </SelectTrigger>
             <SelectContent position="popper">
               <SelectItem value="all">All formats</SelectItem>
-              {Object.entries(formatFilterLabel).map(([value, label]) => (
+              {formatOptions.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {label}
+                  {formatFilterLabel[value]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -129,27 +170,7 @@ export function TournamentExplorer({ initialGame = "all" }: { initialGame?: stri
           />
         </div>
       </form>
-
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-zinc-400">
-          {results.length} tournament{results.length === 1 ? "" : "s"}
-        </p>
-        {filtersActive ? (
-          <button
-            type="button"
-            className="text-sm text-red-400 hover:text-white"
-            onClick={() => {
-              setQuery("");
-              setGame("all");
-              setFormat("all");
-              setStatus("all");
-              setRange([0, prizeMax]);
-            }}
-          >
-            Clear filters
-          </button>
-        ) : null}
-      </div>
+      ) : null}
 
       {results.length ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

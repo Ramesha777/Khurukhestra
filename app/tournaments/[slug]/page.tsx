@@ -2,22 +2,24 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/shared/json-ld";
 import { TournamentDetail } from "@/components/tournaments/tournament-detail";
+import { loadBattleground } from "@/lib/battleground/queries";
+import { isBattlegroundFormat } from "@/lib/labels";
 import { getGame } from "@/lib/data/games";
-import { getTournament, isTournamentTab, tournaments, type TournamentTab } from "@/lib/data/tournaments";
+import { isTournamentTab, type TournamentTab } from "@/lib/data/tournaments";
+import { findTournament } from "@/lib/tournaments/store";
 import { site } from "@/lib/site";
+import { findTournamentStream } from "@/lib/live-stream-queries";
 
 type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ tab?: string }>;
 };
 
-export function generateStaticParams() {
-  return tournaments.map((tournament) => ({ slug: tournament.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const tournament = getTournament(slug);
+  const tournament = await findTournament(slug);
   if (!tournament) return { title: "Tournament" };
   const game = getGame(tournament.game);
   return {
@@ -33,10 +35,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TournamentPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { tab } = await searchParams;
-  const tournament = getTournament(slug);
+  const tournament = await findTournament(slug);
   if (!tournament) notFound();
   const initialTab: TournamentTab = isTournamentTab(tab) ? tab : "overview";
   const game = getGame(tournament.game);
+  const board = isBattlegroundFormat(tournament.format) ? await loadBattleground(tournament) : null;
+  const liveStream = await findTournamentStream(tournament.slug);
 
   return (
     <>
@@ -68,7 +72,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           sport: game.name,
         }}
       />
-      <TournamentDetail tournament={tournament} initialTab={initialTab} />
+      <TournamentDetail tournament={tournament} initialTab={initialTab} board={board} liveStream={liveStream} />
     </>
   );
 }

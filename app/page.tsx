@@ -8,6 +8,8 @@ import { WhatWeDeliver } from "@/components/home/why-choose-us";
 import { JsonLd } from "@/components/shared/json-ld";
 import { site } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <>

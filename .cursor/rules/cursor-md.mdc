@@ -1,0 +1,14 @@
+---
+description: Read and update cursor.md so a new chat can resume the work
+alwaysApply: true
+---
+
+# Project memory
+
+`cursor.md` at the repo root is the handoff for this project.
+
+- Read it before changing code when the task depends on earlier work.
+- After a turn that changes code, update `cursor.md` in that same turn: what changed, which files, what is still open, and what was verified.
+- Keep the "Last updated" date current. Replace finished notes instead of appending a long log.
+- Do not put secrets, `.env` values, or keys in `cursor.md`.
+- Postgres changes go in a new file under `supabase/migrations/`, named `YYYYMMDDHHMMSS_what_it_does.sql`. Use `create table if not exists` and `alter table ... add column if not exists` so a second run is safe. Note in `cursor.md` whether that file still needs to be pasted into the Supabase SQL Editor. The app cannot run DDL.

@@ -1,4 +1,5 @@
-import { BracketView } from "@/components/tournaments/bracket-view";
+import { WorldCupBracket } from "@/components/tournaments/world-cup-bracket";
+import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { formatDate } from "@/lib/format";
 import type { Tournament } from "@/lib/types";
 
@@ -8,16 +9,53 @@ const statusCopy = {
   completed: "Completed",
 };
 
-export function SchedulePanel({ tournament }: { tournament: Tournament }) {
-  const hasGroups = Boolean(tournament.groups?.length);
+export function SchedulePanel({ tournament, board = null }: { tournament: Tournament; board?: BattlegroundBoard | null }) {
+  const liveStages = board?.ready ? board.stages.filter((stage) => stage.groups.length) : [];
+  const hasGroups = !liveStages.length && Boolean(tournament.groups?.length);
   const hasBracket = Boolean(tournament.bracket?.length);
 
-  if (!hasGroups && !hasBracket) {
+  if (!liveStages.length && !hasGroups && !hasBracket) {
     return <p className="text-sm text-zinc-400">The schedule is published after registration closes.</p>;
   }
 
   return (
     <div className="space-y-8">
+      {liveStages.length ? (
+        <div className="space-y-4">
+          <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
+            Match times and room IDs for each group. Use Filter on the Participants tab to see the teams in a group. Room IDs are public. Passwords go to confirmed captains 30 minutes before the match and are not posted here.
+          </p>
+          {liveStages.map((stage) => (
+            <section key={stage.id} className="space-y-3">
+              <h3 className="font-heading text-xl text-white">{stage.name}</h3>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {stage.groups.map((group) => (
+                  <article key={group.id} className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
+                    <h4 className="font-heading text-lg text-white">{group.name}</h4>
+                    {group.matches.length ? (
+                      <ul className="mt-3 space-y-2">
+                        {group.matches.map((match) => (
+                          <li key={match.id} className="rounded-xl bg-black/30 p-3 text-sm ring-1 ring-white/10">
+                            <p className="font-medium text-white">
+                              Match {match.matchNumber}
+                              {match.mapName ? ` · ${match.mapName}` : ""}
+                            </p>
+                            <p className="mt-1 text-zinc-400">
+                              {[match.date ? formatDate(match.date) : "", match.time, match.roomId ? `Room ${match.roomId}` : ""].filter(Boolean).join(" · ") || "Time to be announced"}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-sm text-zinc-400">No matches scheduled yet.</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : null}
       {hasGroups ? (
         <div className="space-y-4">
           <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
@@ -72,10 +110,10 @@ export function SchedulePanel({ tournament }: { tournament: Tournament }) {
           <div>
             <h3 className="font-heading text-xl text-white">Bracket</h3>
             <p className="mt-1 text-sm text-zinc-400">
-              Round of 32 is used when a field needs it. This draw shows the rounds that are actually scheduled, from the first paired round through the final.
+              Half the field is on the left and half is on the right. The final is in the center, and the draw follows the registration limit.
             </p>
           </div>
-          <BracketView rounds={tournament.bracket ?? []} />
+          <WorldCupBracket rounds={tournament.bracket ?? []} prizes={tournament.prizes} title={tournament.title} />
         </div>
       ) : null}
     </div>

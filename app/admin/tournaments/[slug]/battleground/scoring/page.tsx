@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { AdminShell } from "@/components/admin-shell";
+import { BattlegroundNav } from "@/components/admin/battleground-nav";
+import { ScoringForm } from "@/components/battleground/scoring-form";
+import { battlegroundSetupSql, loadBattleground } from "@/lib/battleground/queries";
+import { isBattlegroundFormat } from "@/lib/labels";
+import { findTournament, tournamentsReady } from "@/lib/tournaments/store";
+
+export default async function BattlegroundScoringPage({ params }: { params: Promise<{ slug: string }> }) {
+  if (!(await tournamentsReady())) redirect("/admin/tournaments");
+  const { slug } = await params;
+  const tournament = await findTournament(slug);
+  if (!tournament) notFound();
+  if (!isBattlegroundFormat(tournament.format)) redirect(`/admin/tournaments/${slug}`);
+  const board = await loadBattleground(tournament);
+
+  return (
+    <AdminShell active="Tournaments">
+      <div className="admin-heading">
+        <div>
+          <div className="eyebrow">Battleground</div>
+          <h1>Scoring</h1>
+          <p>Placement points and points per elimination are stored for {tournament.title} only.</p>
+        </div>
+        <Link className="btn" href={`/admin/tournaments/${slug}/battleground`}>
+          Lobbies
+        </Link>
+      </div>
+      <BattlegroundNav slug={slug} current="Scoring" />
+      <section className="card">
+        {board.ready ? (
+          <ScoringForm tournamentId={slug} rules={board.rules} pointsPerKill={board.pointsPerKill} />
+        ) : (
+          <>
+            <h2 className="text-lg font-semibold text-white">Create the battleground tables</h2>
+            <p className="mt-2 mb-4 text-sm text-zinc-400">Run this once in the Supabase SQL editor. The placement form appears here after the tables exist.</p>
+            <pre className="overflow-x-auto text-xs text-zinc-300">{battlegroundSetupSql()}</pre>
+          </>
+        )}
+      </section>
+    </AdminShell>
+  );
+}

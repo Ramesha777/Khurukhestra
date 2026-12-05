@@ -39,10 +39,25 @@ export const teamStatusTone: Record<TeamStatus, string> = {
 };
 
 export const formatFilterLabel: Record<TournamentFormat, string> = {
-  "battle-royale": "Battle Royale",
-  bracket: "1v1 / Bracket",
+  battleground: "Battleground",
+  "battle-royale": "Battleground",
+  bracket: "Bracket Elimination",
+  league: "League",
   "round-robin": "Round Robin",
+  swiss: "Swiss",
 };
+
+export const formatOptions: TournamentFormat[] = ["battleground", "bracket", "league", "round-robin", "swiss"];
+
+export function isBattlegroundFormat(format: TournamentFormat) {
+  return format === "battleground" || format === "battle-royale";
+}
+
+export function matchesFormatFilter(selected: TournamentFormat | "all", format: TournamentFormat) {
+  if (selected === "all") return true;
+  if (selected === "battleground") return isBattlegroundFormat(format);
+  return selected === format;
+}
 
 export function canRegister(status: TournamentStatus) {
   return status === "registration-open" || status === "closing-soon";

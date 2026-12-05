@@ -4,45 +4,119 @@ import { useMemo, useState } from "react";
 import { TeamStatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { fieldClass } from "@/lib/styles";
 import type { Tournament } from "@/lib/types";
 
 const pageSize = 6;
 
-export function ParticipantsPanel({ tournament }: { tournament: Tournament }) {
+export function ParticipantsPanel({ tournament, board = null }: { tournament: Tournament; board?: BattlegroundBoard | null }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [groupId, setGroupId] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const stages = board?.ready ? board.stages.filter((stage) => stage.groups.length) : [];
+  const groupOptions = stages.flatMap((stage) =>
+    stage.groups.map((group) => ({
+      id: group.id,
+      label: stages.length > 1 ? `${stage.name} · ${group.name}` : group.name,
+      teamIds: group.teamIds,
+    })),
+  );
+  const selected = groupOptions.find((group) => group.id === groupId);
+  const membership = useMemo(() => {
+    const groups = new Map<string, string[]>();
+    stages.forEach((stage) => {
+      stage.groups.forEach((group) => {
+        const label = stages.length > 1 ? `${stage.name} · ${group.name}` : group.name;
+        group.teamIds.forEach((id) => {
+          const current = groups.get(id) ?? [];
+          current.push(label);
+          groups.set(id, current);
+        });
+      });
+    });
+    return groups;
+  }, [stages]);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    const allowed = selected ? new Set(selected.teamIds) : null;
     return tournament.teams.filter((team) => {
+      if (allowed && !allowed.has(team.id)) return false;
       if (!needle) return true;
-      return `${team.name} ${team.captain} ${team.country}`.toLowerCase().includes(needle);
+      const groups = (membership.get(team.id) ?? []).join(" ");
+      return `${team.name} ${team.captain} ${team.country} ${groups}`.toLowerCase().includes(needle);
     });
-  }, [query, tournament.teams]);
+  }, [membership, query, selected, tournament.teams]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="text-sm text-zinc-300" htmlFor="team-search">
-          Search teams
-          <Input
-            id="team-search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Team, captain, or country"
-            className={`${fieldClass} mt-2 sm:w-80`}
-          />
-        </label>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <label className="text-sm text-zinc-300" htmlFor="team-search">
+            Search teams
+            <Input
+              id="team-search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Team, captain, or country"
+              className={`${fieldClass} mt-2 sm:w-80`}
+            />
+          </label>
+          {groupOptions.length ? (
+            <Button
+              type="button"
+              variant={filtersOpen || selected ? "default" : "outline"}
+              className="h-11"
+              aria-expanded={filtersOpen}
+              aria-controls="group-filter"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              {selected ? `Filter: ${selected.label}` : "Filter"}
+            </Button>
+          ) : null}
+        </div>
         <p className="text-sm text-zinc-400">
           {filtered.length} of {tournament.teamLimit} slots listed
         </p>
       </div>
+      {filtersOpen && groupOptions.length ? (
+        <div id="group-filter" className="flex flex-wrap gap-2" role="group" aria-label="Filter by group">
+          <Button
+            type="button"
+            variant={groupId === "all" ? "default" : "outline"}
+            className="h-9"
+            aria-pressed={groupId === "all"}
+            onClick={() => {
+              setGroupId("all");
+              setPage(1);
+            }}
+          >
+            All teams
+          </Button>
+          {groupOptions.map((group) => (
+            <Button
+              key={group.id}
+              type="button"
+              variant={groupId === group.id ? "default" : "outline"}
+              className="h-9"
+              aria-pressed={groupId === group.id}
+              onClick={() => {
+                setGroupId(group.id);
+                setPage(1);
+              }}
+            >
+              {group.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <div className="overflow-x-auto rounded-2xl ring-1 ring-white/10">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-white/[0.04] text-xs tracking-wide text-zinc-400 uppercase">
@@ -51,6 +125,7 @@ export function ParticipantsPanel({ tournament }: { tournament: Tournament }) {
               <th className="px-4 py-3 font-medium">Captain</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium">Country</th>
+              {stages.length ? <th className="px-4 py-3 font-medium">Group</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -74,12 +149,13 @@ export function ParticipantsPanel({ tournament }: { tournament: Tournament }) {
                     <TeamStatusBadge status={team.status} />
                   </td>
                   <td className="px-4 py-3 text-zinc-300">{team.country}</td>
+                  {stages.length ? <td className="px-4 py-3 text-zinc-300">{(membership.get(team.id) ?? []).join(", ") || "—"}</td> : null}
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-zinc-400">
-                  No teams match that search.
+                <td colSpan={stages.length ? 5 : 4} className="px-4 py-10 text-center text-zinc-400">
+                  {selected ? "No teams in this group match that search." : "No teams match that search."}
                 </td>
               </tr>
             )}

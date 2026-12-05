@@ -53,16 +53,25 @@ export function TournamentArt({
         background: `linear-gradient(135deg, #090b12 0%, ${game.accent}55 48%, #121526 100%)`,
       }}
     >
-      <div
-        className="absolute inset-0 opacity-50"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.14) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-          maskImage: "linear-gradient(90deg, transparent, black 30%, black 70%, transparent)",
-        }}
-      />
-      <div className="absolute -right-8 -bottom-10 size-40 rounded-full blur-2xl" style={{ background: game.accent, opacity: 0.45 }} />
+      {tournament.bannerUrl ? (
+        <>
+          <img src={tournament.bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#07080c] via-[#07080c]/20 to-black/25" />
+        </>
+      ) : (
+        <div
+          className="absolute inset-0 opacity-50"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.14) 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+            maskImage: "linear-gradient(90deg, transparent, black 30%, black 70%, transparent)",
+          }}
+        />
+      )}
+      {tournament.bannerUrl ? null : (
+        <div className="absolute -right-8 -bottom-10 size-40 rounded-full blur-2xl" style={{ background: game.accent, opacity: 0.45 }} />
+      )}
       {showCopy ? (
         <div className={cn("relative flex h-full items-end justify-between gap-3 p-4", compact && "p-3")}>
           <div>

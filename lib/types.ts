@@ -7,7 +7,9 @@ export type GameId =
   | "valorant"
   | "chess";
 
-export type TournamentFormat = "battle-royale" | "bracket" | "round-robin";
+export type TournamentFormat = "battle-royale" | "battleground" | "bracket" | "league" | "round-robin" | "swiss";
+
+export type ResultsFormat = "table" | "bracket";
 
 export type TournamentStatus =
   | "registration-open"
@@ -110,6 +112,7 @@ export interface MediaItem {
   title: string;
   caption: string;
   category: "Gallery" | "Highlights" | "Posters" | "Moments";
+  url?: string;
 }
 
 export interface UpdateItem {
@@ -135,6 +138,7 @@ export interface Tournament {
   game: GameId;
   format: TournamentFormat;
   formatLabel: string;
+  resultsFormat?: ResultsFormat;
   status: TournamentStatus;
   organizer: string;
   prizePool: number;
@@ -148,6 +152,7 @@ export interface Tournament {
   regions: string[];
   description: string;
   contactEmail: string;
+  bannerUrl?: string;
   featured?: boolean;
   prizes: PrizeTier[];
   rules: RuleBook;

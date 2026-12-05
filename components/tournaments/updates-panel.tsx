@@ -2,6 +2,10 @@ import { formatDate } from "@/lib/format";
 import type { Tournament } from "@/lib/types";
 
 export function UpdatesPanel({ tournament }: { tournament: Tournament }) {
+  if (!tournament.updates.length) {
+    return <p className="text-sm text-zinc-400">No updates yet. Schedule changes and announcements are posted here.</p>;
+  }
+
   return (
     <ol className="relative space-y-6 border-l border-white/15 pl-6">
       {tournament.updates.map((update) => (

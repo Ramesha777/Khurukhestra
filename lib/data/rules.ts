@@ -19,6 +19,24 @@ const gameplay: Record<TournamentFormat, string[]> = {
     "Both players must be seated within 10 minutes of the start time. A no-show is recorded as a loss.",
     "Ties on points are broken by the direct encounter, then by number of wins.",
   ],
+  battleground: [
+    "Placement points come from the scoring table saved for this tournament.",
+    "Each elimination is worth the points-per-kill value saved for this tournament.",
+    "A team's match total is placement points plus kill points.",
+    "Tied teams are ordered by total points, then kills, then first-place finishes, then the latest match.",
+  ],
+  league: [
+    "League points are the ones published for this competition.",
+    "The fixture list on the schedule is the one that is played.",
+    "A forfeit is recorded by the match desk.",
+    "The tie-break printed for this event is the one that decides a tie on points.",
+  ],
+  swiss: [
+    "Swiss pairings are posted before each round.",
+    "The win condition on the match card is final.",
+    "A no-show is scored as a loss for the next pairing.",
+    "The standings after the last round decide who advances.",
+  ],
 };
 
 export function buildRules(game: string, format: TournamentFormat): RuleBook {

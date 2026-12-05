@@ -17,17 +17,25 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getGame } from "@/lib/data/games";
 import { isTournamentTab, tournamentTabs, type TournamentTab } from "@/lib/data/tournaments";
+import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { formatDateRange, formatNpr } from "@/lib/format";
 import { canRegister } from "@/lib/labels";
+import { registrationPublicNote } from "@/lib/tournaments/status";
 import { ctaClass } from "@/lib/styles";
 import type { Tournament } from "@/lib/types";
+import type { LiveStream } from "@/lib/live-streams";
+import { LiveStreamCard } from "@/components/tournaments/live-stream-card";
 
 export function TournamentDetail({
   tournament,
   initialTab,
+  board = null,
+  liveStream = null,
 }: {
   tournament: Tournament;
   initialTab: TournamentTab;
+  board?: BattlegroundBoard | null;
+  liveStream?: LiveStream | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -64,17 +72,21 @@ export function TournamentDetail({
                 {tournament.teams.length} / {tournament.teamLimit}
               </dd>
             </div>
+            <div>
+              <dt className="text-zinc-400">Registration</dt>
+              <dd className="text-white">{registrationPublicNote(tournament)}</dd>
+            </div>
           </dl>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button className={`${ctaClass} h-12 px-6`} disabled={!open} onClick={() => setRegisterOpen(true)}>
               Register your team
             </Button>
-            {open ? null : <p className="text-sm text-zinc-400">Registration is not open for this tournament.</p>}
           </div>
         </Container>
       </section>
 
       <Container className="pb-20">
+        {liveStream ? <div className="mb-7"><LiveStreamCard stream={liveStream} tournamentName={tournament.title} /></div> : null}
         <Tabs
           value={tab}
           onValueChange={(value) => {
@@ -99,13 +111,13 @@ export function TournamentDetail({
             <RulesPanel tournament={tournament} />
           </TabsContent>
           <TabsContent value="participants" className="pt-6">
-            <ParticipantsPanel tournament={tournament} />
+            <ParticipantsPanel tournament={tournament} board={board} />
           </TabsContent>
           <TabsContent value="schedule" className="pt-6">
-            <SchedulePanel tournament={tournament} />
+            <SchedulePanel tournament={tournament} board={board} />
           </TabsContent>
           <TabsContent value="results" className="pt-6">
-            <ResultsPanel tournament={tournament} />
+            <ResultsPanel tournament={tournament} board={board} />
           </TabsContent>
           <TabsContent value="media" className="pt-6">
             <MediaPanel tournament={tournament} />

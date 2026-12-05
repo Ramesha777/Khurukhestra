@@ -3,10 +3,11 @@ import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/shared/container";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { TournamentCard } from "@/components/tournaments/tournament-card";
-import { getFeaturedTournaments } from "@/lib/data/tournaments";
+import { Button } from "@/components/ui/button";
+import { listTournaments } from "@/lib/tournaments/store";
 
-export function UpcomingTournaments() {
-  const events = getFeaturedTournaments();
+export async function UpcomingTournaments() {
+  const events = (await listTournaments()).filter((tournament) => tournament.featured).slice(0, 4);
 
   return (
     <section className="py-16 sm:py-20" aria-labelledby="upcoming-heading">
@@ -19,15 +20,19 @@ export function UpcomingTournaments() {
             highlight="Registration"
             description="Prize, slots, and the deadline sit on the card."
           />
-          <Link href="/tournaments" className="inline-flex items-center gap-1 text-sm font-semibold text-red-500 hover:text-red-400">
-            View All Tournaments
-            <ArrowRight className="size-4" />
-          </Link>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {events.map((tournament) => (
             <TournamentCard key={tournament.slug} tournament={tournament} />
           ))}
+        </div>
+        <div className="mt-8 flex justify-center">
+          <Button asChild size="lg" className="h-11 gap-2 rounded-lg px-5 font-semibold">
+            <Link href="/tournaments">
+              Explore tournaments
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
         </div>
       </Container>
     </section>

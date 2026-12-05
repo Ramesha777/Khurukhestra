@@ -17,7 +17,7 @@ import { canRegister } from "@/lib/labels";
 import { fieldClass } from "@/lib/styles";
 import type { Tournament } from "@/lib/types";
 
-const empty = { teamName: "", captain: "", email: "", phone: "", agree: false };
+const empty = { teamName: "", captain: "", email: "", phone: "", transactionId: "", agree: false };
 
 export function RegisterDialog({
   tournament,
@@ -33,7 +33,7 @@ export function RegisterDialog({
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
 
-  function update(key: "teamName" | "captain" | "email" | "phone", value: string) {
+  function update(key: "teamName" | "captain" | "email" | "phone" | "transactionId", value: string) {
     setValues((current) => ({ ...current, [key]: value }));
   }
 
@@ -100,6 +100,9 @@ export function RegisterDialog({
             </Field>
             <Field label="Phone number" htmlFor="reg-phone" error={errors.phone}>
               <Input id="reg-phone" type="tel" className={fieldClass} value={values.phone} onChange={(event) => update("phone", event.target.value)} aria-invalid={Boolean(errors.phone)} />
+            </Field>
+            <Field label="Transaction ID" htmlFor="reg-transaction" error={errors.transactionId}>
+              <Input id="reg-transaction" className={fieldClass} value={values.transactionId} onChange={(event) => update("transactionId", event.target.value)} aria-invalid={Boolean(errors.transactionId)} />
             </Field>
             <div className="space-y-2">
               <label className="flex items-start gap-2 text-sm text-zinc-300">

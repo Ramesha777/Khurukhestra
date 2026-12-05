@@ -1,14 +1,26 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { BracketView } from "@/components/tournaments/bracket-view";
+import { PublicBoard } from "@/components/battleground/public-board";
+import { WorldCupBracket } from "@/components/tournaments/world-cup-bracket";
+import { buildBracket } from "@/lib/tournaments/bracket";
+import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { clubName, getClub } from "@/lib/data/teams";
+import { isBattlegroundFormat } from "@/lib/labels";
 import type { Tournament } from "@/lib/types";
 
-export function ResultsPanel({ tournament }: { tournament: Tournament }) {
+export function ResultsPanel({ tournament, board }: { tournament: Tournament; board?: BattlegroundBoard | null }) {
   const [openTeam, setOpenTeam] = useState<string | null>(tournament.leaderboard?.[0]?.teamId ?? null);
+  const posted = Boolean(board?.matches.some((match) => match.results.length));
+  if (isBattlegroundFormat(tournament.format) && board?.ready && (posted || board.matches.some((match) => match.liveStream))) {
+    return <PublicBoard tournamentId={tournament.slug} tournamentName={tournament.title} board={board} />;
+  }
 
-  if (tournament.format === "battle-royale") {
+  const published = tournament.format === "battle-royale" || isBattlegroundFormat(tournament.format);
+  const mode = tournament.resultsFormat ?? (tournament.format === "bracket" ? "bracket" : "table");
+  if (!published && mode === "bracket") return <BracketResults tournament={tournament} />;
+
+  if (published) {
     const rows = tournament.leaderboard ?? [];
     if (!rows.length) {
       return <Empty title="Results publish after the first confirmed lobby." body="Placement points and eliminations will land in this table, with a match-by-match split for every team." />;
@@ -88,11 +100,12 @@ export function ResultsPanel({ tournament }: { tournament: Tournament }) {
     );
   }
 
-  if (tournament.format === "round-robin") {
+  {
     const rows = tournament.standings ?? [];
     if (!rows.length) {
       return <Empty title="The table is published after round one." body="Played, wins, losses, draws, and points will stay in this order." />;
     }
+    const names = new Map(tournament.teams.map((team) => [team.id, team.name]));
     return (
       <div className="space-y-4">
         <h3 className="font-heading text-2xl text-white">Table rankings</h3>
@@ -113,7 +126,7 @@ export function ResultsPanel({ tournament }: { tournament: Tournament }) {
                 <tr key={row.teamId} className="border-t border-white/10">
                   <td className="px-4 py-3 font-medium text-white">
                     <span className="mr-3 text-zinc-500">{index + 1}</span>
-                    {clubName(row.teamId)}
+                    {names.get(row.teamId) ?? clubName(row.teamId)}
                   </td>
                   <td className="px-4 py-3 tabular-nums text-zinc-300">{row.played}</td>
                   <td className="px-4 py-3 tabular-nums text-zinc-300">{row.wins}</td>
@@ -128,22 +141,26 @@ export function ResultsPanel({ tournament }: { tournament: Tournament }) {
       </div>
     );
   }
+}
 
-  const final = tournament.bracket?.find((round) => round.name === "Finals")?.matches[0];
-  const finalists = [final?.teamA, final?.teamB].filter((name): name is string => Boolean(name) && name !== "TBD");
+function BracketResults({ tournament }: { tournament: Tournament }) {
+  const rounds = tournament.bracket?.length
+    ? tournament.bracket
+    : buildBracket(tournament.teamLimit, tournament.teams.map((team) => team.name), tournament.slug);
+  const final = rounds[rounds.length - 1]?.matches[0];
 
   return (
     <div className="space-y-6">
       <div>
         <h3 className="font-heading text-2xl text-white">Bracket results</h3>
         <p className="mt-1 max-w-2xl text-sm text-zinc-400">
-          {finalists.length
-            ? `Still on the path: ${finalists.join(" and ")}. The champion and runner-up are named when the final score is posted.`
-            : "Winner, runner-up, and semi-finalists appear here once the bracket has a confirmed final."}
+          {final?.winner
+            ? `${final.winner} takes the trophy. The runner-up, score, and semi-finalists are under the bracket.`
+            : "Half the field is on the left and half is on the right. The trophy, runner-up, and prize sit with the center final."}
         </p>
       </div>
       <Podium tournament={tournament} />
-      {tournament.bracket ? <BracketView rounds={tournament.bracket} /> : <Empty title="The bracket has not been drawn." body="Pairings show up on this tab after registration locks." />}
+      <WorldCupBracket rounds={rounds} prizes={tournament.prizes} title={tournament.title} />
     </div>
   );
 }

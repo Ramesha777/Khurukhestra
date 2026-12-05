@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
-import { tournaments } from "@/lib/data/tournaments";
 import { site } from "@/lib/site";
+import { listTournaments } from "@/lib/tournaments/store";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = ["", "/tournaments", "/about", "/contact", "/faq", "/rules", "/terms", "/privacy"];
 
   return [
@@ -12,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: path === "" ? 1 : 0.7,
     })),
-    ...tournaments.map((tournament) => ({
+    ...(await listTournaments()).map((tournament) => ({
       url: `${site.url}/tournaments/${tournament.slug}`,
       lastModified: new Date(tournament.endDate),
       changeFrequency: "daily" as const,

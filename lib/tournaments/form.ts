@@ -1,0 +1,213 @@
+import { games } from "@/lib/data/games";
+import { buildRules } from "@/lib/data/rules";
+import { site } from "@/lib/site";
+import { ensureBracket } from "@/lib/tournaments/bracket";
+import { statusFromDates } from "@/lib/tournaments/status";
+import type { GameId, ResultsFormat, Tournament, TournamentFormat, TournamentStatus } from "@/lib/types";
+
+export type TournamentFields = {
+  slug: string;
+  title: string;
+  game: GameId;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  organizer: string;
+  prizePool: number;
+  registrationFee: number;
+  registrationOpens: string;
+  registrationDeadline: string;
+  startDate: string;
+  endDate: string;
+  teamLimit: number;
+  region: string;
+  description: string;
+  contactEmail: string;
+  bannerUrl: string;
+  featured: boolean;
+  resultsFormat: ResultsFormat;
+};
+
+const formats = new Set<TournamentFormat>(["battle-royale", "battleground", "bracket", "league", "round-robin", "swiss"]);
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+function text(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+
+function isImageLink(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function formatLabel(format: TournamentFormat) {
+  if (format === "battleground" || format === "battle-royale") return "Battleground";
+  if (format === "bracket") return "Bracket Elimination";
+  if (format === "league") return "League";
+  if (format === "swiss") return "Swiss";
+  return "Round Robin";
+}
+
+export function readTournamentFields(formData: FormData, existingSlug?: string) {
+  const errors: Record<string, string> = {};
+  const title = text(formData, "title");
+  const slug = existingSlug || slugify(text(formData, "slug") || title);
+  const game = text(formData, "game") as GameId;
+  const format = text(formData, "format") as TournamentFormat;
+  const organizer = text(formData, "organizer");
+  const region = text(formData, "region");
+  const description = text(formData, "description");
+  const contactEmail = text(formData, "contactEmail");
+  const bannerUrl = text(formData, "bannerUrl");
+  const prizePool = Number(text(formData, "prizePool"));
+  const registrationFee = Number(text(formData, "registrationFee"));
+  const teamLimit = Number(text(formData, "teamLimit"));
+  const registrationOpens = text(formData, "registrationOpens");
+  const registrationDeadline = text(formData, "registrationDeadline");
+  const startDate = text(formData, "startDate");
+  const endDate = text(formData, "endDate");
+
+  if (title.length < 3) errors.title = "Title must be at least 3 characters.";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.slug = "Use a short lowercase slug, like kathmandu-royale.";
+  if (!games.some((item) => item.id === game)) errors.game = "Choose a game.";
+  if (!formats.has(format)) errors.format = "Choose a format.";
+  if (organizer.length < 2) errors.organizer = "Organizer is required.";
+  if (region.length < 2) errors.region = "Region is required.";
+  if (description.length < 12) errors.description = "Add a short description.";
+  if (!emailPattern.test(contactEmail)) errors.contactEmail = "Enter a valid contact email.";
+  if (bannerUrl && !isImageLink(bannerUrl)) errors.bannerUrl = "Paste a link that starts with https://.";
+  if (!Number.isFinite(prizePool) || prizePool < 0) errors.prizePool = "Prize pool must be zero or more.";
+  if (!Number.isFinite(registrationFee) || registrationFee < 0) errors.registrationFee = "Fee must be zero or more.";
+  if (!Number.isInteger(teamLimit) || teamLimit < 2) errors.teamLimit = "Team limit must be at least 2.";
+  for (const [key, value] of [
+    ["registrationOpens", registrationOpens],
+    ["registrationDeadline", registrationDeadline],
+    ["startDate", startDate],
+    ["endDate", endDate],
+  ] as const) {
+    if (!datePattern.test(value)) errors[key] = "Choose a date.";
+  }
+  if (!errors.registrationOpens && !errors.registrationDeadline && registrationOpens > registrationDeadline) {
+    errors.registrationDeadline = "Deadline must be on or after opening day.";
+  }
+  if (!errors.startDate && !errors.endDate && startDate > endDate) {
+    errors.endDate = "End date must be on or after the start date.";
+  }
+
+  const fields: TournamentFields = {
+    slug,
+    title,
+    game,
+    format,
+    status: statusFromDates({
+      status: "registration-open",
+      registrationOpens,
+      registrationDeadline,
+      startDate,
+      endDate,
+    }),
+    organizer,
+    prizePool,
+    registrationFee,
+    registrationOpens,
+    registrationDeadline,
+    startDate,
+    endDate,
+    teamLimit,
+    region,
+    description,
+    contactEmail,
+    bannerUrl,
+    featured: formData.get("featured") === "on",
+    resultsFormat: text(formData, "resultsFormat") === "bracket" ? "bracket" : "table",
+  };
+
+  return { errors, fields };
+}
+
+export function tournamentFromFields(fields: TournamentFields, existing?: Tournament): Tournament {
+  const game = games.find((item) => item.id === fields.game);
+  const formatChanged = !existing || existing.game !== fields.game || existing.format !== fields.format;
+
+  return {
+    ...(existing ?? {
+      teams: [],
+      media: [],
+      updates: [],
+      prizes: [{ place: "Champion", reward: "Prize pool", amount: fields.prizePool }],
+    }),
+    slug: existing?.slug ?? fields.slug,
+    title: fields.title,
+    game: fields.game,
+    format: fields.format,
+    formatLabel: formatLabel(fields.format),
+    status: fields.status,
+    organizer: fields.organizer,
+    prizePool: fields.prizePool,
+    registrationFee: fields.registrationFee,
+    registrationOpens: fields.registrationOpens,
+    registrationDeadline: fields.registrationDeadline,
+    startDate: fields.startDate,
+    endDate: fields.endDate,
+    teamLimit: fields.teamLimit,
+    region: fields.region,
+    regions: [fields.region],
+    description: fields.description,
+    contactEmail: fields.contactEmail,
+    bannerUrl: fields.bannerUrl || undefined,
+    featured: fields.featured,
+    resultsFormat: fields.resultsFormat,
+    bracket:
+      fields.resultsFormat === "bracket"
+        ? ensureBracket(
+            existing?.bracket,
+            fields.teamLimit,
+            (existing?.teams ?? []).map((team) => team.name),
+            existing?.slug ?? fields.slug,
+          )
+        : existing?.bracket,
+    rules: formatChanged || !existing ? buildRules(game?.name ?? fields.game, fields.format) : existing.rules,
+    prizes: existing?.prizes?.length
+      ? existing.prizes
+      : [{ place: "Champion", reward: "Prize pool", amount: fields.prizePool }],
+    teams: existing?.teams ?? [],
+    media: existing?.media ?? [],
+    updates: existing?.updates ?? [],
+  };
+}
+
+export function blankTournamentFields(): TournamentFields {
+  return {
+    slug: "",
+    title: "",
+    game: "pubg-mobile",
+    format: "battleground",
+    status: "registration-open",
+    organizer: site.name,
+    prizePool: 0,
+    registrationFee: 0,
+    registrationOpens: "",
+    registrationDeadline: "",
+    startDate: "",
+    endDate: "",
+    teamLimit: 16,
+    region: "Nepal",
+    description: "",
+    contactEmail: site.email,
+    bannerUrl: "",
+    featured: false,
+    resultsFormat: "table",
+  };
+}

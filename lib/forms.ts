@@ -53,6 +53,10 @@ export function validateRegistration(input: Record<string, unknown>) {
   requireText(errors, textValue(input, "captain"), "captain", "Captain name");
   requireEmail(errors, textValue(input, "email"));
   requirePhone(errors, textValue(input, "phone"));
+  const transactionId = textValue(input, "transactionId");
+  if (transactionId.length < 4 || transactionId.length > 40) {
+    errors.transactionId = "Enter the transaction ID from the payment (4 to 40 characters).";
+  }
   if (input.agree !== true) errors.agree = "Agree to the tournament rules before registering.";
   return errors;
 }
