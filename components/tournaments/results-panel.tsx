@@ -7,6 +7,7 @@ import { buildBracket } from "@/lib/tournaments/bracket";
 import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { clubName, getClub } from "@/lib/data/teams";
 import { isBattlegroundFormat } from "@/lib/labels";
+import { teamLogoMap } from "@/lib/tournaments/logos";
 import type { Tournament } from "@/lib/types";
 
 export function ResultsPanel({ tournament, board }: { tournament: Tournament; board?: BattlegroundBoard | null }) {
@@ -14,6 +15,9 @@ export function ResultsPanel({ tournament, board }: { tournament: Tournament; bo
   const posted = Boolean(board?.matches.some((match) => match.results.length));
   if (isBattlegroundFormat(tournament.format) && board?.ready && (posted || board.matches.some((match) => match.liveStream))) {
     return <PublicBoard tournamentId={tournament.slug} tournamentName={tournament.title} board={board} />;
+  }
+  if (isBattlegroundFormat(tournament.format) && !tournament.leaderboard?.length) {
+    return <Empty title="Results publish after a match is scored." body="After the match is on the Schedule tab, open Lobbies and enter each team’s finishing position and kills. The total updates as you type, and saving the match publishes this table." />;
   }
 
   const published = tournament.format === "battle-royale" || isBattlegroundFormat(tournament.format);
@@ -52,7 +56,7 @@ export function ResultsPanel({ tournament, board }: { tournament: Tournament; bo
                       <td className="px-4 py-3 font-heading text-lg text-red-300">{row.rank}</td>
                       <td className="px-4 py-3">
                         <button type="button" className="font-medium text-white hover:text-red-300" onClick={() => setOpenTeam(expanded ? null : row.teamId)} aria-expanded={expanded}>
-                          {clubName(row.teamId)}
+                          {placedName(tournament, row.teamId)}
                         </button>
                       </td>
                       <td className="px-4 py-3 tabular-nums text-zinc-300">{row.played}</td>
@@ -105,7 +109,6 @@ export function ResultsPanel({ tournament, board }: { tournament: Tournament; bo
     if (!rows.length) {
       return <Empty title="The table is published after round one." body="Played, wins, losses, draws, and points will stay in this order." />;
     }
-    const names = new Map(tournament.teams.map((team) => [team.id, team.name]));
     return (
       <div className="space-y-4">
         <h3 className="font-heading text-2xl text-white">Table rankings</h3>
@@ -126,7 +129,7 @@ export function ResultsPanel({ tournament, board }: { tournament: Tournament; bo
                 <tr key={row.teamId} className="border-t border-white/10">
                   <td className="px-4 py-3 font-medium text-white">
                     <span className="mr-3 text-zinc-500">{index + 1}</span>
-                    {names.get(row.teamId) ?? clubName(row.teamId)}
+                    {placedName(tournament, row.teamId)}
                   </td>
                   <td className="px-4 py-3 tabular-nums text-zinc-300">{row.played}</td>
                   <td className="px-4 py-3 tabular-nums text-zinc-300">{row.wins}</td>
@@ -155,14 +158,22 @@ function BracketResults({ tournament }: { tournament: Tournament }) {
         <h3 className="font-heading text-2xl text-white">Bracket results</h3>
         <p className="mt-1 max-w-2xl text-sm text-zinc-400">
           {final?.winner
-            ? `${final.winner} takes the trophy. The runner-up, score, and semi-finalists are under the bracket.`
-            : "Half the field is on the left and half is on the right. The trophy, runner-up, and prize sit with the center final."}
+            ? `${final.winner} is 1st. The runner-up is 2nd, and the third-place match under the final decides 3rd.`
+            : "Half the field is on the left and half is on the right. The final decides 1st and 2nd. The two semi-final losers play for 3rd."}
         </p>
       </div>
       <Podium tournament={tournament} />
-      <WorldCupBracket rounds={rounds} prizes={tournament.prizes} title={tournament.title} />
+      <WorldCupBracket rounds={rounds} prizes={tournament.prizes} title={tournament.title} logos={teamLogoMap(tournament.teams)} />
     </div>
   );
+}
+
+function placedName(tournament: Tournament, teamId: string) {
+  return tournament.teams.find((team) => team.id === teamId)?.name ?? clubName(teamId);
+}
+
+function placedCaptain(tournament: Tournament, teamId: string) {
+  return tournament.teams.find((team) => team.id === teamId)?.captain ?? getClub(teamId)?.captain ?? "";
 }
 
 function Podium({ tournament }: { tournament: Tournament }) {
@@ -172,8 +183,8 @@ function Podium({ tournament }: { tournament: Tournament }) {
       {tournament.placements.map((placement) => (
         <li key={`${placement.place}-${placement.teamId}`} className="rounded-2xl bg-gradient-to-br from-red-600/15 to-red-600/10 p-4 ring-1 ring-white/10">
           <p className="text-xs tracking-[0.16em] text-red-400 uppercase">{placement.place}</p>
-          <p className="mt-2 font-heading text-xl text-white">{clubName(placement.teamId)}</p>
-          <p className="text-xs text-zinc-400">{getClub(placement.teamId)?.captain}</p>
+          <p className="mt-2 font-heading text-xl text-white">{placedName(tournament, placement.teamId)}</p>
+          <p className="text-xs text-zinc-400">{placedCaptain(tournament, placement.teamId)}</p>
         </li>
       ))}
     </ul>

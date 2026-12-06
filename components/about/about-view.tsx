@@ -2,8 +2,9 @@ import { CommunityCta } from "@/components/home/community-cta";
 import { Container } from "@/components/shared/container";
 import { PageHero } from "@/components/shared/page-hero";
 import { aboutStats, goals, partners, team, timeline, values } from "@/lib/data/content";
+import type { SiteCms, SocialId } from "@/lib/site";
 
-export function AboutView() {
+export function AboutView({ hrefs }: { hrefs: Pick<SiteCms, SocialId> }) {
   const communities = partners.filter((item) => item.kind === "Community");
   const sponsors = partners.filter((item) => item.kind === "Sponsor");
 
@@ -133,7 +134,7 @@ export function AboutView() {
           </div>
         </section>
       </Container>
-      <CommunityCta />
+      <CommunityCta hrefs={hrefs} />
     </>
   );
 }

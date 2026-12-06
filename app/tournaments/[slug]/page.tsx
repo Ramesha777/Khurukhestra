@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BannerPreconnect } from "@/components/shared/banner-preconnect";
 import { JsonLd } from "@/components/shared/json-ld";
 import { TournamentDetail } from "@/components/tournaments/tournament-detail";
-import { loadBattleground } from "@/lib/battleground/queries";
+import { loadPublicBattleground } from "@/lib/battleground/queries";
 import { isBattlegroundFormat } from "@/lib/labels";
 import { getGame } from "@/lib/data/games";
 import { isTournamentTab, type TournamentTab } from "@/lib/data/tournaments";
@@ -11,7 +12,8 @@ import { formatDateRange, formatNpr } from "@/lib/format";
 import { site } from "@/lib/site";
 import artwork from "@/components/images/image.png";
 import { findTournamentStream } from "@/lib/live-stream-queries";
-import { readPaymentSettings } from "@/lib/payment-settings";
+import { readPaymentSettings } from "@/lib/payment-settings-cache";
+import { liveMatches } from "@/lib/match-day";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -58,13 +60,14 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const initialTab: TournamentTab = isTournamentTab(tab) ? tab : "overview";
   const game = getGame(tournament.game);
   const [board, liveStream, paymentSettings] = await Promise.all([
-    isBattlegroundFormat(tournament.format) ? loadBattleground(tournament) : Promise.resolve(null),
+    isBattlegroundFormat(tournament.format) ? loadPublicBattleground(tournament.slug) : Promise.resolve(null),
     findTournamentStream(tournament.slug),
     readPaymentSettings(),
   ]);
 
   return (
     <>
+      <BannerPreconnect urls={[tournament.bannerUrl]} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -99,6 +102,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
         board={board}
         liveStream={liveStream}
         paymentMethods={paymentSettings.methods.filter((method) => method.enabled)}
+        matches={liveMatches(tournament, board)}
       />
     </>
   );

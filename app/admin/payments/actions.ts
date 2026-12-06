@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { setRegistrationStatusAction } from "@/app/admin/tournaments/section-actions";
 import { createSupabase } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { paymentMethodsSchema } from "@/lib/payment-settings";
@@ -35,8 +36,37 @@ export async function savePaymentSettingsAction(
     return { error: "Payment details could not be saved.", message: "" };
   }
 
+  revalidateTag("payment-settings");
   revalidatePath("/admin/payments");
   revalidatePath("/tournaments", "page");
   revalidatePath("/tournaments/[slug]", "page");
   return { error: "", message: "Payment details saved." };
+}
+
+export async function reviewRegistrationFeeAction(registrationId: string, decision: "accepted" | "rejected") {
+  await requireAdmin();
+  const supabase = createSupabase();
+  const { data, error } = await supabase.from("registrations").select("id, tournament_slug").eq("id", registrationId).maybeSingle();
+  if (error || !data) return { error: "That registration could not be found." };
+
+  if (decision === "accepted") {
+    const result = await setRegistrationStatusAction(String(data.tournament_slug), registrationId, "confirmed");
+    if (result.error === "duplicate") return { error: "A team with that name is already on the roster." };
+    if (result.error === "full") return { error: "This tournament is already full." };
+    if (result.error) return { error: "The fee could not be confirmed." };
+  }
+
+  const reviewed = await supabase.from("registrations").update({ fee_status: decision }).eq("id", registrationId);
+  if (reviewed.error && reviewed.error.code !== "42703" && !/column .* does not exist/i.test(reviewed.error.message ?? "")) {
+    console.error(reviewed.error);
+    return { error: "The fee decision could not be saved." };
+  }
+  if (reviewed.error && decision === "rejected") {
+    return { error: "Apply the fee review migration in Supabase before rejecting a proof." };
+  }
+
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin/registrations");
+  revalidatePath(`/tournaments/${data.tournament_slug}`);
+  return { error: "" };
 }

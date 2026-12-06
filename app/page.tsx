@@ -9,10 +9,12 @@ import { UpcomingTournaments } from "@/components/home/upcoming-tournaments";
 import { WhatWeDeliver } from "@/components/home/why-choose-us";
 import { JsonLd } from "@/components/shared/json-ld";
 import { site } from "@/lib/site";
+import { readSiteCms } from "@/lib/site-cms";
 
 export const revalidate = 60;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const contact = await readSiteCms();
   return (
     <>
       <JsonLd
@@ -34,7 +36,15 @@ export default function HomePage() {
         <UpcomingTournaments />
       </Suspense>
       <HowItWorks />
-      <CommunityCta />
+      <CommunityCta
+        hrefs={{
+          discord: contact.discord,
+          facebook: contact.facebook,
+          instagram: contact.instagram,
+          tiktok: contact.tiktok,
+          youtube: contact.youtube,
+        }}
+      />
       <Partners />
     </>
   );

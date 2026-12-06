@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createSupabase } from "@/lib/supabase/server";
 import { getStreamEmbedUrl, liveStreamSchema } from "@/lib/live-streams";
@@ -50,6 +50,8 @@ export async function saveLiveStreamAction(_state: LiveStreamActionState, formDa
     : await supabase.from("live_streams").insert(row);
   if (result.error) return { error: result.error.code === "23505" ? "Another stream is already live for this page." : "The stream could not be saved.", ok: false };
 
+  revalidateTag("live-streams");
+  revalidateTag("battleground");
   revalidatePath(`/tournaments/${tournamentId}`);
   revalidatePath(`/admin/tournaments/${tournamentId}`);
   if (matchId) revalidatePath(`/admin/tournaments/${tournamentId}/battleground/matches/${matchId}`);

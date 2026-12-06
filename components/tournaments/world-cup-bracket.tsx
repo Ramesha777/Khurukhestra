@@ -1,7 +1,9 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { Trophy } from "lucide-react";
 import { formatNpr } from "@/lib/format";
+import { mainRounds, syncThirdPlace } from "@/lib/tournaments/bracket";
 import type { BracketMatch, BracketRound, PrizeTier } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +43,13 @@ function matchCodes(rounds: BracketRound[]) {
   return codes;
 }
 
+const BracketLogos = createContext<Record<string, string>>({});
+
 function LogoSlot({ name }: { name: string }) {
+  const logo = useContext(BracketLogos)[name];
+  if (logo && /^https?:\/\//i.test(logo)) {
+    return <img src={logo} alt="" className="size-5 shrink-0 rounded-[4px] object-cover ring-1 ring-orange-400/40" />;
+  }
   return (
     <span className="grid size-5 shrink-0 place-items-center rounded-[4px] bg-black/60 text-[8px] font-bold text-orange-100/80 ring-1 ring-orange-400/40" aria-hidden>
       {mark(name)}
@@ -171,6 +179,40 @@ function RoundColumn({
   );
 }
 
+function ThirdMatch({
+  match,
+  pending,
+  onPick,
+}: {
+  match: BracketMatch;
+  pending: boolean;
+  onPick?: (matchId: string, winner: string) => void;
+}) {
+  const decided = Boolean(match.winner);
+  return (
+    <article className="w-full rounded-lg border border-orange-700/80 bg-[#1c110c] px-2 py-2 shadow-[0_0_24px_-12px_rgba(194,65,12,0.9)]">
+      <p className="text-center text-[10px] font-semibold tracking-[0.18em] text-orange-200 uppercase">Third place</p>
+      <p className={cn("text-center text-[8px] font-bold tracking-[0.12em]", decided ? "text-orange-300" : "text-zinc-500")}>{decided ? "3RD DECIDED" : "SEMI LOSERS"}</p>
+      <TeamRow
+        name={match.teamA}
+        score={match.scoreA}
+        winner={match.winner === match.teamA}
+        pending={pending}
+        pickable={Boolean(onPick) && isOpenName(match.teamA) && isOpenName(match.teamB)}
+        onPick={() => onPick?.(match.id, match.teamA)}
+      />
+      <TeamRow
+        name={match.teamB}
+        score={match.scoreB}
+        winner={match.winner === match.teamB}
+        pending={pending}
+        pickable={Boolean(onPick) && isOpenName(match.teamA) && isOpenName(match.teamB)}
+        onPick={() => onPick?.(match.id, match.teamB)}
+      />
+    </article>
+  );
+}
+
 function GrandFinal({
   match,
   pending,
@@ -181,7 +223,7 @@ function GrandFinal({
   onPick?: (matchId: string, winner: string) => void;
 }) {
   return (
-    <section className="flex w-[210px] shrink-0 flex-col items-center justify-center px-1" aria-label="Final">
+    <section className="flex w-full flex-col items-center justify-center" aria-label="Final">
       <article className="w-full rounded-lg border border-amber-300/80 bg-[#1a1208] px-3 py-3 text-center shadow-[0_0_36px_-8px_rgba(251,191,36,0.85)]">
         <Trophy className="mx-auto size-6 text-amber-300" aria-hidden />
         <p className="mt-1 text-[10px] font-semibold tracking-[0.18em] text-amber-100 uppercase">Grand final</p>
@@ -192,6 +234,31 @@ function GrandFinal({
         </div>
       </article>
     </section>
+  );
+}
+
+function PlaceCard({
+  place,
+  label,
+  name,
+  tone,
+}: {
+  place: string;
+  label: string;
+  name?: string;
+  tone: "gold" | "silver" | "bronze";
+}) {
+  const toneClass = {
+    gold: "border-amber-300/80 bg-amber-300/10 text-amber-50 min-h-28",
+    silver: "border-zinc-300/40 bg-zinc-200/10 text-zinc-100 min-h-24",
+    bronze: "border-orange-700/80 bg-orange-950/50 text-orange-50 min-h-24",
+  }[tone];
+  return (
+    <div className={cn("flex flex-col items-center justify-end rounded-xl border px-2 py-3 text-center", toneClass)}>
+      <p className="text-[10px] font-semibold tracking-[0.18em] uppercase">{place}</p>
+      <p className="text-[10px] tracking-[0.12em] text-current/70 uppercase">{label}</p>
+      <p className="mt-1 max-w-full truncate font-heading text-lg leading-tight">{name ?? "To be decided"}</p>
+    </div>
   );
 }
 
@@ -232,24 +299,32 @@ export function WorldCupBracket({
   title,
   onPick,
   pending = false,
+  logos = {},
 }: {
   rounds: BracketRound[];
   prizes?: PrizeTier[];
   title?: string;
   onPick?: (matchId: string, winner: string) => void;
   pending?: boolean;
+  logos?: Record<string, string>;
 }) {
-  if (!rounds.length) return null;
-  const sides = rounds.slice(0, -1);
-  const finalMatch = rounds[rounds.length - 1]?.matches[0];
-  const codes = matchCodes(rounds);
-  const outside = Math.ceil((rounds[0]?.matches.length ?? 1) / 2);
+  const synced = syncThirdPlace(rounds);
+  const bracket = mainRounds(synced);
+  if (!bracket.length) return null;
+  const sides = bracket.slice(0, -1);
+  const finalMatch = bracket[bracket.length - 1]?.matches[0];
+  const thirdMatch = synced.find((round) => round.name.toLowerCase().includes("third"))?.matches[0];
+  const codes = matchCodes(bracket);
+  const outside = Math.ceil((bracket[0]?.matches.length ?? 1) / 2);
   const champion = finalMatch?.winner && isOpenName(finalMatch.winner) ? finalMatch.winner : undefined;
   const runnerUp = finalMatch && champion ? loserOf(finalMatch) : undefined;
+  const third = thirdMatch?.winner && isOpenName(thirdMatch.winner) ? thirdMatch.winner : undefined;
   const championPrize = prizeFor(prizes, ["champion", "1st", "winner"]);
   const runnerPrize = prizeFor(prizes, ["runner", "2nd", "finalist"]);
+  const thirdPrize = prizeFor(prizes, ["third", "3rd", "bronze"]);
 
   return (
+    <BracketLogos.Provider value={logos}>
     <div className="overflow-hidden rounded-2xl border border-orange-500/35 bg-[radial-gradient(ellipse_at_top,#3a2412_0%,#140e0b_42%,#07080c_78%)] shadow-[0_0_48px_-24px_rgba(249,115,22,0.9)]">
       <header className="flex flex-col items-center px-4 pt-4 pb-3 text-center">
         <span className="grid size-9 place-items-center rounded-full bg-amber-300/10 ring-1 ring-amber-300/50">
@@ -257,7 +332,7 @@ export function WorldCupBracket({
         </span>
         {title ? <p className="mt-2 max-w-md truncate text-[11px] tracking-[0.18em] text-orange-100/70 uppercase">{title}</p> : null}
         <p className="font-heading text-2xl tracking-[0.28em] text-white">BRACKETS</p>
-        <p className="mt-1 rounded-full border border-orange-400/30 px-3 py-0.5 text-[10px] tracking-[0.16em] text-orange-100/80 uppercase">Single elimination</p>
+        <p className="mt-1 rounded-full border border-orange-400/30 px-3 py-0.5 text-[10px] tracking-[0.16em] text-orange-100/80 uppercase">Single elimination · 1st, 2nd, 3rd</p>
       </header>
       <div className="overflow-x-auto px-3 pb-2">
         <div className="flex min-w-max items-stretch gap-3" style={{ minHeight: Math.max(240, outside * 86) }}>
@@ -272,7 +347,12 @@ export function WorldCupBracket({
               onPick={onPick}
             />
           ))}
-          {finalMatch ? <GrandFinal match={finalMatch} pending={pending} onPick={onPick} /> : null}
+          {finalMatch ? (
+            <section className="flex w-[220px] shrink-0 flex-col items-center justify-center gap-3 px-1" aria-label="Final and third place">
+              <GrandFinal match={finalMatch} pending={pending} onPick={onPick} />
+              {thirdMatch ? <ThirdMatch match={thirdMatch} pending={pending} onPick={onPick} /> : null}
+            </section>
+          ) : null}
           {[...sides].reverse().map((round) => (
             <RoundColumn
               key={`right-${round.name}`}
@@ -286,23 +366,23 @@ export function WorldCupBracket({
           ))}
         </div>
       </div>
-      <div className="flex flex-col items-center px-4 pt-1 pb-5 text-center">
-        <div className="mb-1 flex items-center gap-2 text-amber-300">
-          <span className="h-px w-8 bg-gradient-to-r from-transparent to-amber-300" />
-          <Trophy className="size-4" aria-hidden />
-          <span className="h-px w-8 bg-gradient-to-l from-transparent to-amber-300" />
+      <div className="px-4 pt-2 pb-5">
+        <div className="mx-auto grid max-w-xl grid-cols-3 items-end gap-2">
+          <PlaceCard place="2nd" label="Runner-up" name={runnerUp} tone="silver" />
+          <PlaceCard place="1st" label="Champion" name={champion} tone="gold" />
+          <PlaceCard place="3rd" label="Third" name={third} tone="bronze" />
         </div>
-        <p className="text-[10px] font-semibold tracking-[0.28em] text-amber-200 uppercase">Champion</p>
-        <p className="font-heading text-3xl tracking-wide text-amber-50">{champion ?? "To be decided"}</p>
-        <p className="mt-1 text-xs text-zinc-400">{runnerUp ? `Runner-up · ${runnerUp}` : "Runner-up appears when the final is played"}</p>
-        {championPrize || runnerPrize ? (
-          <p className="mt-1 text-[11px] text-orange-100/70">
-            {championPrize ? `Champion ${formatNpr(championPrize.amount)}` : ""}
-            {championPrize && runnerPrize ? " · " : ""}
-            {runnerPrize ? `Runner-up ${formatNpr(runnerPrize.amount)}` : ""}
+        {championPrize || runnerPrize || thirdPrize ? (
+          <p className="mt-3 text-center text-[11px] text-orange-100/70">
+            {[
+              championPrize ? `1st ${formatNpr(championPrize.amount)}` : "",
+              runnerPrize ? `2nd ${formatNpr(runnerPrize.amount)}` : "",
+              thirdPrize ? `3rd ${formatNpr(thirdPrize.amount)}` : "",
+            ].filter(Boolean).join(" · ")}
           </p>
         ) : null}
       </div>
     </div>
+    </BracketLogos.Provider>
   );
 }

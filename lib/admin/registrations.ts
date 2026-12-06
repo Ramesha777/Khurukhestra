@@ -28,6 +28,7 @@ export type RegistrationRecord = {
   teamLogoUrl: string;
   paymentScreenshotUrl: string;
   feeAmount: number;
+  feeStatus: "unreviewed" | "accepted" | "rejected";
   bannerUrl: string;
 };
 
@@ -104,6 +105,7 @@ export async function listRegistrations(options: { includeProofs?: boolean } = {
       teamLogoUrl: typeof row.team_logo_url === "string" ? row.team_logo_url : "",
       paymentScreenshotUrl: typeof row.payment_screenshot_key === "string" ? proofUrls.get(row.payment_screenshot_key) ?? "" : "",
       feeAmount: Number(row.fee_amount ?? tournament?.registrationFee ?? 0),
+      feeStatus: row.fee_status === "accepted" || row.fee_status === "rejected" ? row.fee_status : "unreviewed",
       bannerUrl: tournament?.bannerUrl ?? "",
     };
   });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
 import { BattlegroundNav } from "@/components/admin/battleground-nav";
+import { AdvanceRoundForm, PublishMvpForm } from "@/components/admin/battleground-round-tools";
 import { PublicBoard } from "@/components/battleground/public-board";
 import { battlegroundSetupSql, loadBattleground } from "@/lib/battleground/queries";
 import { isBattlegroundFormat } from "@/lib/labels";
@@ -21,13 +22,19 @@ export default async function BattlegroundStandingsPage({ params }: { params: Pr
         <div>
           <div className="eyebrow">Battleground</div>
           <h1>Standings</h1>
-          <p>Combined from every posted match in the stage or group you select. Wins are first-place finishes.</p>
+          <p>Players see each match and that group’s combined table. The overall table stays here.</p>
         </div>
         <Link className="btn" href={`/tournaments/${slug}?tab=results`}>
           Public view
         </Link>
       </div>
       <BattlegroundNav slug={slug} current="Standings" />
+      {board.ready ? (
+        <section className="card mb-4 space-y-6">
+          <AdvanceRoundForm slug={slug} stages={board.stages.map((stage) => ({ id: stage.id, name: stage.name, groups: stage.groups.map((group) => ({ name: group.name })) }))} />
+          <PublishMvpForm slug={slug} published={board.publishMvp} />
+        </section>
+      ) : null}
       <section className="card">
         {board.ready ? <PublicBoard tournamentId={slug} board={board} editable /> : (
           <>

@@ -6,9 +6,9 @@ import { AdminNote } from "@/components/admin/confirm-submit";
 import type { TeamStatus } from "@/lib/types";
 
 const errors: Record<string, string> = {
-  few: "Select at least two verified teams.",
+  few: "Select a team to add.",
   unverified: "A selected team is not verified. Nothing was assigned. Confirm or check in the team first.",
-  assigned: "One of the selected teams is already in a group. Nothing was assigned.",
+  assigned: "One of the selected teams is already in this stage. Nothing was assigned.",
   stage: "Enter a stage name of at least 2 characters.",
   group: "Choose an existing group, or enter a new group name.",
   duplicate: "That stage or group name is already used.",
@@ -34,13 +34,14 @@ export function AssignGroupForm({
   slug: string;
   verified: { id: string; name: string }[];
   blocked: { id: string; name: string; status: TeamStatus }[];
-  groups: { id: string; label: string; teamIds: string[] }[];
+  groups: { id: string; stageId: string; label: string; teamIds: string[] }[];
   returnTo: string;
   error?: string;
   assigned?: boolean;
 }) {
   const [groupId, setGroupId] = useState("");
-  const placed = new Set(groups.flatMap((group) => group.teamIds));
+  const selected = groups.find((group) => group.id === groupId);
+  const placed = new Set(selected ? groups.filter((group) => group.stageId === selected.stageId).flatMap((group) => group.teamIds) : []);
   const available = verified.filter((team) => !placed.has(team.id));
 
   return (
@@ -104,7 +105,7 @@ export function AssignGroupForm({
             </div>
           ) : (
             <p className="mt-2 text-sm text-zinc-500">
-              {verified.length ? "Every verified team is already in a group." : "No verified teams yet. Approve a registration, then confirm or check in the team."}
+              {verified.length ? "Every verified team is already in this stage." : "No verified teams yet. Approve a registration, then confirm or check in the team."}
             </p>
           )}
         </fieldset>
@@ -120,8 +121,8 @@ export function AssignGroupForm({
             </ul>
           </div>
         ) : null}
-        <button className="btn btn-primary" disabled={available.length < 2}>
-          Assign to group
+        <button className="btn btn-primary" disabled={Boolean(groupId) && available.length < 1}>
+          {groupId ? "Add to group" : "Create group"}
         </button>
       </form>
     </section>

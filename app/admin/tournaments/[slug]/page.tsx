@@ -11,15 +11,19 @@ import { LiveStreamEditor } from "@/components/admin/sections/live-stream-editor
 import { ParticipantsSection } from "@/components/admin/sections/participants-section";
 import { PrizesEditor } from "@/components/admin/sections/prizes-editor";
 import { RulesEditor } from "@/components/admin/sections/rules-editor";
+import { GroupScheduleEditor } from "@/components/admin/group-schedule-editor";
 import { ScheduleEditor } from "@/components/admin/sections/schedule-editor";
 import { ScoresEditor } from "@/components/admin/sections/scores-editor";
+import { PlacementsEditor } from "@/components/admin/sections/placements-editor";
 import { StandingsEditor } from "@/components/admin/sections/standings-editor";
 import { UpdatesEditor } from "@/components/admin/sections/updates-editor";
 import { TournamentForm } from "@/components/admin/tournament-form";
 import { getGame } from "@/lib/data/games";
 import { isBattlegroundFormat, statusLabel } from "@/lib/labels";
+import { teamLogoMap } from "@/lib/tournaments/logos";
 import type { TournamentFields } from "@/lib/tournaments/form";
 import { adminSections, isAdminSection, type AdminSection } from "@/lib/tournaments/sections";
+import { loadBattleground } from "@/lib/battleground/queries";
 import { findTournament, tournamentsReady } from "@/lib/tournaments/store";
 import { findTournamentStream } from "@/lib/live-stream-queries";
 import type { Tournament } from "@/lib/types";
@@ -113,6 +117,8 @@ function Overview({ tournament }: { tournament: Tournament }) {
     region: tournament.region,
     description: tournament.description,
     contactEmail: tournament.contactEmail,
+    contactPhone: tournament.contactPhone ?? "",
+    contactWhatsapp: tournament.contactWhatsapp ?? "",
     bannerUrl: tournament.bannerUrl ?? "",
     sponsors: tournament.sponsors ?? [],
     featured: Boolean(tournament.featured),
@@ -131,7 +137,39 @@ function Overview({ tournament }: { tournament: Tournament }) {
   );
 }
 
-function Schedule({ tournament }: { tournament: Tournament }) {
+async function Schedule({ tournament }: { tournament: Tournament }) {
+  if (isBattlegroundFormat(tournament.format)) {
+    const board = await loadBattleground(tournament);
+    const groups = board.ready
+      ? board.stages.flatMap((stage) => stage.groups.map((group) => {
+          const saved = board.matches.filter((match) => match.groupId === group.id);
+          const drafted = saved.length
+            ? saved.map((match) => ({
+                key: match.id,
+                id: match.id,
+                matchNumber: String(match.matchNumber),
+                date: match.date,
+                time: match.time,
+                mapName: match.mapName,
+                roomId: match.roomId,
+                posted: match.results.length > 0,
+              }))
+            : (tournament.groups ?? []).find((item) => item.name.trim().toLowerCase() === group.name.trim().toLowerCase())?.matches.map((match, index) => ({
+                key: match.id,
+                id: "",
+                matchNumber: String(index + 1),
+                date: match.date,
+                time: match.time,
+                mapName: match.map ?? "",
+                roomId: match.roomId ?? "",
+                posted: false,
+              })) ?? [];
+          return { id: group.id, label: `${stage.name} · ${group.name}`, teamCount: group.teamIds.length, matches: drafted };
+        }))
+      : [];
+    return <GroupScheduleEditor slug={tournament.slug} startDate={tournament.startDate} scheduleReady={board.scheduleReady} ready={board.ready} groups={groups} />;
+  }
+
   return (
     <>
       <ScheduleEditor slug={tournament.slug} groups={tournament.groups ?? []} startDate={tournament.startDate} />
@@ -162,20 +200,25 @@ function Results({ tournament, error }: { tournament: Tournament; error?: string
   const mode = tournament.resultsFormat ?? (tournament.format === "bracket" ? "bracket" : "table");
   if (mode !== "bracket") {
     return (
-      <StandingsEditor
-        key={tournament.teams.map((team) => team.id).join("|")}
-        slug={tournament.slug}
-        teams={tournament.teams}
-        standings={tournament.standings ?? []}
-      />
+      <>
+        <PlacementsEditor slug={tournament.slug} teams={tournament.teams} placements={tournament.placements ?? []} />
+        <StandingsEditor
+          key={tournament.teams.map((team) => team.id).join("|")}
+          slug={tournament.slug}
+          teams={tournament.teams}
+          standings={tournament.standings ?? []}
+        />
+      </>
     );
   }
 
   const rounds = tournament.bracket ?? [];
   const signature = rounds.map((round) => round.matches.map((match) => `${match.teamA}/${match.teamB}`).join(",")).join(";");
+  const logos = teamLogoMap(tournament.teams);
   return (
     <>
       {error === "save" ? <AdminNote>The bracket could not be saved. Try again.</AdminNote> : null}
+      <PlacementsEditor slug={tournament.slug} teams={tournament.teams} placements={tournament.placements ?? []} />
       <section className="card mt-4">
         <h2 className="text-lg font-semibold text-white">Bracket draw</h2>
         <p className="mt-1 mb-3 text-xs text-zinc-500">{tournament.teams.length} of {tournament.teamLimit} slots filled. Filling replaces the current bracket.</p>
@@ -186,7 +229,7 @@ function Results({ tournament, error }: { tournament: Tournament; error?: string
           confirm="This clears picked winners and scores."
         />
       </section>
-      {rounds.length ? <BracketEditor slug={tournament.slug} rounds={rounds} prizes={tournament.prizes} /> : null}
+      {rounds.length ? <BracketEditor slug={tournament.slug} rounds={rounds} prizes={tournament.prizes} logos={logos} /> : null}
       <ScoresEditor key={signature} slug={tournament.slug} rounds={rounds} />
     </>
   );

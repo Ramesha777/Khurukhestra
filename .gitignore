@@ -49,6 +49,10 @@ supabase/migrations/*
 !supabase/migrations/20261205220000_registration_rosters.sql
 !supabase/migrations/20261205223000_payment_settings_checkout.sql
 !supabase/migrations/20261205230000_admin_auth.sql
+!supabase/migrations/20261206010000_fee_review.sql
+!supabase/migrations/20261206023000_query_indexes.sql
+!supabase/migrations/20261206040000_player_kills_mvp.sql
+!supabase/migrations/20261206053000_stage_name_fold.sql
 !.cursor.md
 
 

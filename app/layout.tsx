@@ -3,6 +3,7 @@ import { Barlow_Condensed, Outfit } from "next/font/google";
 import { SiteFrame } from "@/components/layout/site-frame";
 import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/lib/site";
+import { readSiteCms } from "@/lib/site-cms";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -53,7 +54,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const contact = await readSiteCms();
   return (
     <html lang="en" className={`dark ${outfit.variable} ${display.variable}`}>
       <body className="min-h-screen antialiased">
@@ -63,7 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Skip to content
         </a>
-        <SiteFrame>{children}</SiteFrame>
+        <SiteFrame contact={contact}>{children}</SiteFrame>
         <Toaster />
       </body>
     </html>

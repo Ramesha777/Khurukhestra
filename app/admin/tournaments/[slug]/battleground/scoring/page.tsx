@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
 import { BattlegroundNav } from "@/components/admin/battleground-nav";
+import { ScoreEntryList } from "@/components/admin/score-entry-list";
 import { ScoringForm } from "@/components/battleground/scoring-form";
 import { battlegroundSetupSql, loadBattleground } from "@/lib/battleground/queries";
 import { isBattlegroundFormat } from "@/lib/labels";
@@ -21,13 +22,14 @@ export default async function BattlegroundScoringPage({ params }: { params: Prom
         <div>
           <div className="eyebrow">Battleground</div>
           <h1>Scoring</h1>
-          <p>Placement points and points per elimination are stored for {tournament.title} only.</p>
+          <p>Set placement points for {tournament.title}, then enter a match below the same way you will on match day.</p>
         </div>
         <Link className="btn" href={`/admin/tournaments/${slug}/battleground`}>
           Lobbies
         </Link>
       </div>
       <BattlegroundNav slug={slug} current="Scoring" />
+      <div className="space-y-4">
       <section className="card">
         {board.ready ? (
           <ScoringForm tournamentId={slug} rules={board.rules} pointsPerKill={board.pointsPerKill} />
@@ -39,6 +41,8 @@ export default async function BattlegroundScoringPage({ params }: { params: Prom
           </>
         )}
       </section>
+      {board.ready ? <ScoreEntryList slug={slug} board={board} /> : null}
+      </div>
     </AdminShell>
   );
 }

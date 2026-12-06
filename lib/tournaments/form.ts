@@ -24,6 +24,8 @@ export type TournamentFields = {
   region: string;
   description: string;
   contactEmail: string;
+  contactPhone: string;
+  contactWhatsapp: string;
   bannerUrl: string;
   sponsors: TournamentSponsor[];
   featured: boolean;
@@ -33,6 +35,15 @@ export type TournamentFields = {
 const formats = new Set<TournamentFormat>(["battle-royale", "battleground", "bracket", "league", "round-robin", "swiss"]);
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function contactDial(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("977")) return digits;
+  if (digits.startsWith("0")) return `977${digits.slice(1)}`;
+  if (digits.length === 10) return `977${digits}`;
+  return digits;
+}
 const teamTypes = new Set<TournamentTeamType>(["solo", "duo", "squad"]);
 
 export function slugify(value: string) {
@@ -74,6 +85,8 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   const region = text(formData, "region");
   const description = text(formData, "description");
   const contactEmail = text(formData, "contactEmail");
+  const contactPhone = text(formData, "contactPhone");
+  const contactWhatsapp = text(formData, "contactWhatsapp");
   const bannerUrl = text(formData, "bannerUrl");
   const sponsorNames = formData.getAll("sponsorName").map((value) => typeof value === "string" ? value.trim() : "");
   const sponsorLogoUrls = formData.getAll("sponsorLogoUrl").map((value) => typeof value === "string" ? value.trim() : "");
@@ -105,6 +118,8 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   if (region.length < 2) errors.region = "Region is required.";
   if (description.length < 12) errors.description = "Add a short description.";
   if (!emailPattern.test(contactEmail)) errors.contactEmail = "Enter a valid contact email.";
+  if (contactPhone && !/^\d{8,15}$/.test(contactDial(contactPhone))) errors.contactPhone = "Enter a phone number players can call.";
+  if (contactWhatsapp && !/^\d{8,15}$/.test(contactDial(contactWhatsapp))) errors.contactWhatsapp = "Enter a WhatsApp number.";
   if (bannerUrl && !isImageLink(bannerUrl)) errors.bannerUrl = "Paste a link that starts with https://.";
   if (sponsors.length > 20) errors.sponsors = "Add no more than 20 sponsors.";
   for (const sponsor of sponsors) {
@@ -155,6 +170,8 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
     region,
     description,
     contactEmail,
+    contactPhone,
+    contactWhatsapp,
     bannerUrl,
     sponsors,
     featured: formData.get("featured") === "on",
@@ -195,6 +212,8 @@ export function tournamentFromFields(fields: TournamentFields, existing?: Tourna
     regions: [fields.region],
     description: fields.description,
     contactEmail: fields.contactEmail,
+    contactPhone: fields.contactPhone || undefined,
+    contactWhatsapp: fields.contactWhatsapp || undefined,
     bannerUrl: fields.bannerUrl || undefined,
     sponsors: fields.sponsors,
     featured: fields.featured,
@@ -238,6 +257,8 @@ export function blankTournamentFields(): TournamentFields {
     region: "Nepal",
     description: "",
     contactEmail: site.email,
+    contactPhone: "",
+    contactWhatsapp: "",
     bannerUrl: "",
     sponsors: [],
     featured: false,

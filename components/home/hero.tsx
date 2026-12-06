@@ -79,7 +79,7 @@ export function Hero() {
           fill
           priority
           sizes="100vw"
-          quality={90}
+          quality={70}
           className="object-cover object-[center_30%]"
         />
       </div>
@@ -89,7 +89,7 @@ export function Hero() {
       <Container className="relative flex flex-1 items-center">
         <div className="max-w-xl py-12 sm:py-16">
           <p className="font-heading text-xs font-semibold tracking-[0.28em] text-red-500 uppercase sm:text-sm">
-            // Nepal&apos;s esports tournament platform //
+            {"// Nepal's esports tournament platform //"}
           </p>
           <h1 className="mt-4 max-w-3xl font-heading text-5xl leading-[0.9] font-extrabold tracking-tight text-white uppercase italic sm:text-6xl lg:text-7xl">
             Compete. Conquer.

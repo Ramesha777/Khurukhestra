@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, ShieldCheck, Users, Trophy, WalletCards, Clock3 } from "lucide-react";
+import { ArrowUpRight, FileText, ShieldCheck, Users, Trophy, WalletCards, Clock3 } from "lucide-react";
 import { AdminShell } from "@/components/admin-shell";
 import { formatNpr } from "@/lib/format";
 import { listAdminUsers } from "@/lib/admin-users";
@@ -58,7 +58,10 @@ export async function SuperAdminDashboard({ admin }: { admin: AdminIdentity }) {
           <h1>Platform dashboard</h1>
           <p>Welcome, {admin.displayName || admin.email}. Review access, tournaments, and registration fee activity.</p>
         </div>
-        <Link href="/admin/users" className="btn btn-primary"><ShieldCheck size={14} /> Manage admin access</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/cms" className="btn"><FileText size={14} /> CMS</Link>
+          <Link href="/admin/users" className="btn btn-primary"><ShieldCheck size={14} /> Manage admin access</Link>
+        </div>
       </div>
 
       <div className="admin-stats">

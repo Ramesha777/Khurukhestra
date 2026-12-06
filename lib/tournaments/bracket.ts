@@ -1,4 +1,4 @@
-import type { BracketRound } from "@/lib/types";
+import type { BracketMatch, BracketRound } from "@/lib/types";
 
 export function bracketCapacity(teamLimit: number) {
   const limit = Math.max(2, Math.floor(teamLimit) || 2);
@@ -36,13 +36,61 @@ export function buildBracket(teamLimit: number, names: string[], slug: string): 
     });
     remaining = matchCount;
   }
-  return rounds;
+  return syncThirdPlace(rounds);
+}
+
+export function isThirdRound(round: BracketRound) {
+  return round.name.toLowerCase().includes("third");
+}
+
+export function mainRounds(rounds: BracketRound[]) {
+  return rounds.filter((round) => !isThirdRound(round));
+}
+
+export function matchLoser(match: BracketMatch) {
+  if (!match.winner || !isOpenName(match.winner)) return undefined;
+  const other = match.winner === match.teamA ? match.teamB : match.winner === match.teamB ? match.teamA : undefined;
+  return other && isOpenName(other) ? other : undefined;
+}
+
+export function syncThirdPlace(rounds: BracketRound[]) {
+  const main = mainRounds(rounds);
+  if (main.length < 2) return main;
+  const semis = main[main.length - 2];
+  const finalRound = main[main.length - 1];
+  if (semis.matches.length !== 2 || finalRound.matches.length !== 1) return main;
+
+  const finalMatch = finalRound.matches[0];
+  const existing = rounds.find(isThirdRound)?.matches[0];
+  const teamA = matchLoser(semis.matches[0]) ?? "TBD";
+  const teamB = matchLoser(semis.matches[1]) ?? "TBD";
+  const sameA = existing?.teamA === teamA;
+  const sameB = existing?.teamB === teamB;
+  const winner = existing?.winner === teamA || existing?.winner === teamB ? existing.winner : undefined;
+
+  return [
+    ...main,
+    {
+      name: "Third place",
+      matches: [
+        {
+          id: existing?.id ?? `${finalMatch.id}-third`,
+          teamA,
+          teamB,
+          ...(sameA && existing?.scoreA ? { scoreA: existing.scoreA } : {}),
+          ...(sameB && existing?.scoreB ? { scoreB: existing.scoreB } : {}),
+          ...(winner ? { winner } : {}),
+        },
+      ],
+    },
+  ];
 }
 
 export function ensureBracket(existing: BracketRound[] | undefined, teamLimit: number, names: string[], slug: string) {
   const size = bracketCapacity(teamLimit);
   const rounds = Math.log2(size);
-  if (existing?.[0]?.matches.length === size / 2 && existing.length === rounds) return existing;
+  const main = mainRounds(existing ?? []);
+  if (main[0]?.matches.length === size / 2 && main.length === rounds) return syncThirdPlace(existing ?? []);
   return buildBracket(teamLimit, names, slug);
 }
 
@@ -51,7 +99,7 @@ function isOpenName(name: string) {
 }
 
 export function applyWinner(rounds: BracketRound[], matchId: string, winner: string) {
-  const next = structuredClone(rounds);
+  const next = syncThirdPlace(structuredClone(rounds));
   let roundIndex = -1;
   let matchIndex = -1;
   for (let index = 0; index < next.length; index += 1) {
@@ -67,26 +115,34 @@ export function applyWinner(rounds: BracketRound[], matchId: string, winner: str
   const match = next[roundIndex].matches[matchIndex];
   if (winner !== match.teamA && winner !== match.teamB) return rounds;
   if (!isOpenName(winner)) return rounds;
+  if (isThirdRound(next[roundIndex]) && (!isOpenName(match.teamA) || !isOpenName(match.teamB))) return rounds;
+
+  if (isThirdRound(next[roundIndex])) {
+    match.winner = winner;
+    return next;
+  }
 
   const previous = match.winner;
   if (previous && previous !== winner) clearAdvance(next, roundIndex, matchIndex);
   match.winner = winner;
 
-  if (roundIndex < next.length - 1) {
-    const destination = next[roundIndex + 1].matches[Math.floor(matchIndex / 2)];
+  const following = next[roundIndex + 1];
+  if (following && !isThirdRound(following)) {
+    const destination = following.matches[Math.floor(matchIndex / 2)];
     const slot = matchIndex % 2 === 0 ? "teamA" : "teamB";
     destination[slot] = winner;
   }
-  return next;
+  return syncThirdPlace(next);
 }
 
 function clearAdvance(rounds: BracketRound[], roundIndex: number, matchIndex: number) {
   const match = rounds[roundIndex].matches[matchIndex];
   const previous = match.winner;
   match.winner = undefined;
-  if (!previous || roundIndex >= rounds.length - 1) return;
+  const following = rounds[roundIndex + 1];
+  if (!previous || !following || isThirdRound(following)) return;
 
-  const destination = rounds[roundIndex + 1].matches[Math.floor(matchIndex / 2)];
+  const destination = following.matches[Math.floor(matchIndex / 2)];
   const slot = matchIndex % 2 === 0 ? "teamA" : "teamB";
   if (destination[slot] !== previous) return;
   destination[slot] = "TBD";

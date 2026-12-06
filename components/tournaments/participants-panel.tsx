@@ -8,18 +8,21 @@ import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { fieldClass } from "@/lib/styles";
 import type { Tournament } from "@/lib/types";
 
-const pageSize = 6;
+const pageSize = 12;
 
 export function ParticipantsPanel({ tournament, board = null }: { tournament: Tournament; board?: BattlegroundBoard | null }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [groupId, setGroupId] = useState("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const stages = board?.ready ? board.stages.filter((stage) => stage.groups.length) : [];
+  const stages = useMemo(
+    () => (board?.ready ? board.stages.filter((stage) => stage.groups.length) : []),
+    [board],
+  );
   const groupOptions = stages.flatMap((stage) =>
     stage.groups.map((group) => ({
       id: group.id,
-      label: stages.length > 1 ? `${stage.name} · ${group.name}` : group.name,
+      label: `${stages.length > 1 ? `${stage.name} · ${group.name}` : group.name} · ${group.teamIds.length} ${group.teamIds.length === 1 ? "team" : "teams"}`,
       teamIds: group.teamIds,
     })),
   );
@@ -125,7 +128,6 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
               <th className="px-4 py-3 font-medium">{tournament.teamType === "solo" ? "Player" : "Team"}</th>
               <th className="px-4 py-3 font-medium">Captain</th>
               <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Country</th>
               {stages.length ? <th className="px-4 py-3 font-medium">Group</th> : null}
             </tr>
           </thead>
@@ -135,34 +137,30 @@ export function ParticipantsPanel({ tournament, board = null }: { tournament: To
                 <tr key={team.id} className="border-t border-white/10">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <span className="grid size-9 place-items-center rounded-lg bg-white/10 font-heading text-xs text-red-300">
-                        {team.logoUrl ? <img src={team.logoUrl} alt="" className="size-full rounded-lg object-cover" /> : team.name
-                          .split(" ")
-                          .slice(0, 2)
-                          .map((part) => part[0])
-                          .join("")}
+                      <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/10 font-heading text-xs text-red-300">
+                        {team.logoUrl && /^https?:\/\//i.test(team.logoUrl) ? (
+                          <img src={team.logoUrl} alt="" className="size-full object-cover" />
+                        ) : (
+                          team.name
+                            .split(" ")
+                            .slice(0, 2)
+                            .map((part) => part[0])
+                            .join("")
+                        )}
                       </span>
-                      <span>
-                        <span className="block font-medium text-white">{team.name}</span>
-                        {team.members?.length ? (
-                          <span className="mt-1 block max-w-sm text-xs leading-relaxed text-zinc-500">
-                            {team.members.map((member) => `${member.name} · ${member.playerId}`).join("  /  ")}
-                          </span>
-                        ) : null}
-                      </span>
+                      <span className="font-medium text-white">{team.name}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-zinc-300">{team.captain}</td>
                   <td className="px-4 py-3">
                     <TeamStatusBadge status={team.status} />
                   </td>
-                  <td className="px-4 py-3 text-zinc-300">{team.country}</td>
                   {stages.length ? <td className="px-4 py-3 text-zinc-300">{(membership.get(team.id) ?? []).join(", ") || "—"}</td> : null}
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={stages.length ? 5 : 4} className="px-4 py-10 text-center text-zinc-400">
+                <td colSpan={stages.length ? 4 : 3} className="px-4 py-10 text-center text-zinc-400">
                   {selected ? "No teams in this group match that search." : "No teams match that search."}
                 </td>
               </tr>

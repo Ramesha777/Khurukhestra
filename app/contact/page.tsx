@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { Mail, Phone } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { ContactForm } from "@/components/contact/contact-form";
 import { FaqBoard } from "@/components/contact/faq-board";
 import { SocialLinks } from "@/components/shared/social-icons";
 import { Container } from "@/components/shared/container";
 import { PageHero } from "@/components/shared/page-hero";
-import { site } from "@/lib/site";
+import { dialDigits } from "@/lib/site";
+import { readSiteCms } from "@/lib/site-cms";
 
 export const metadata: Metadata = {
   title: "Contact Us",
   description: "Reach the Khurukshetra desk for tournament support, payments, partnerships, sponsorship, and technical help.",
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const contact = await readSiteCms();
   return (
     <>
       <PageHero
@@ -28,24 +30,39 @@ export default function ContactPage() {
             <ul className="mt-4 space-y-4 text-sm text-zinc-300">
               <li className="flex gap-3">
                 <Mail className="mt-0.5 size-4 text-red-400" />
-                <a href={`mailto:${site.email}`} className="hover:text-white">
-                  {site.email}
+                <a href={`mailto:${contact.email}`} className="hover:text-white">
+                  {contact.email}
                 </a>
               </li>
-              <li className="flex gap-3">
-                <Phone className="mt-0.5 size-4 text-red-400" />
-                <span>
-                  <a className="block hover:text-white" href={`tel:${site.phone.replace(/\s/g, "")}`}>
-                    {site.phone}
+              {contact.phone || contact.mobile ? (
+                <li className="flex gap-3">
+                  <Phone className="mt-0.5 size-4 text-red-400" />
+                  <span>
+                    {contact.phone ? <a className="block hover:text-white" href={`tel:+${dialDigits(contact.phone)}`}>{contact.phone}</a> : null}
+                    {contact.mobile ? <a className="block hover:text-white" href={`tel:+${dialDigits(contact.mobile)}`}>{contact.mobile}</a> : null}
+                  </span>
+                </li>
+              ) : null}
+              {contact.whatsapp ? (
+                <li className="flex gap-3">
+                  <MessageCircle className="mt-0.5 size-4 text-red-400" />
+                  <a className="hover:text-white" href={`https://wa.me/${dialDigits(contact.whatsapp)}`} target="_blank" rel="noreferrer">
+                    {contact.whatsapp}
                   </a>
-                  <a className="block hover:text-white" href={`tel:${site.mobile.replace(/[^\d+]/g, "")}`}>
-                    {site.mobile}
-                  </a>
-                </span>
-              </li>
+                </li>
+              ) : null}
             </ul>
-            <p className="mt-4 text-xs text-zinc-500">{site.hours}</p>
-            <SocialLinks className="mt-5" />
+            <p className="mt-4 text-xs text-zinc-500">{contact.hours}</p>
+            <SocialLinks
+              className="mt-5"
+              hrefs={{
+                discord: contact.discord,
+                facebook: contact.facebook,
+                instagram: contact.instagram,
+                tiktok: contact.tiktok,
+                youtube: contact.youtube,
+              }}
+            />
           </section>
         </aside>
       </Container>

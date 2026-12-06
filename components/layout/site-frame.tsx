@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { NavigationProgress } from "@/components/navigation-progress";
+import type { SiteCms } from "@/lib/site";
 
-export function SiteFrame({ children }: { children: React.ReactNode }) {
+export function SiteFrame({ children, contact }: { children: React.ReactNode; contact: SiteCms }) {
   const pathname = usePathname();
   const bare = pathname.startsWith("/admin") || pathname === "/login";
 
@@ -23,7 +24,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
       <NavigationProgress />
       <SiteHeader />
       <main id="content">{children}</main>
-      <SiteFooter />
+      <SiteFooter contact={contact} />
     </>
   );
 }

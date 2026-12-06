@@ -1,5 +1,7 @@
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { formatDate, formatDateRange, formatNpr } from "@/lib/format";
 import { surfaceClass } from "@/lib/styles";
+import { contactDial } from "@/lib/tournaments/form";
 import type { Tournament } from "@/lib/types";
 
 export function OverviewPanel({ tournament }: { tournament: Tournament }) {
@@ -85,11 +87,39 @@ export function OverviewPanel({ tournament }: { tournament: Tournament }) {
         <section className={`${surfaceClass} p-6`}>
           <h3 className="text-xs tracking-[0.16em] text-red-400 uppercase">Contact</h3>
           <p className="mt-3 text-sm text-zinc-300">{tournament.organizer}</p>
-          <a className="mt-1 block text-sm text-red-400 hover:text-white" href={`mailto:${tournament.contactEmail}`}>
-            {tournament.contactEmail}
-          </a>
+          <ul className="mt-3 space-y-2">
+            <ContactLink href={`mailto:${tournament.contactEmail}`} icon={Mail} label="Email" value={tournament.contactEmail} />
+            {tournament.contactPhone ? <ContactLink href={`tel:+${contactDial(tournament.contactPhone)}`} icon={Phone} label="Phone" value={tournament.contactPhone} /> : null}
+            {tournament.contactWhatsapp ? (
+              <ContactLink href={`https://wa.me/${contactDial(tournament.contactWhatsapp)}`} icon={MessageCircle} label="WhatsApp" value={tournament.contactWhatsapp} external />
+            ) : null}
+          </ul>
         </section>
       </aside>
     </div>
+  );
+}
+
+function ContactLink({
+  href,
+  icon: Icon,
+  label,
+  value,
+  external = false,
+}: {
+  href: string;
+  icon: typeof Mail;
+  label: string;
+  value: string;
+  external?: boolean;
+}) {
+  return (
+    <li>
+      <a className="flex items-center gap-2 text-sm text-red-400 hover:text-white" href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+        <Icon className="size-4 shrink-0" aria-hidden />
+        <span className="text-zinc-500">{label}</span>
+        <span className="min-w-0 truncate">{value}</span>
+      </a>
+    </li>
   );
 }

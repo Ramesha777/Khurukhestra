@@ -89,6 +89,15 @@ export const standingsSchema = z
   .array(z.object({ teamId: id, played: count, wins: count, losses: count, draws: count, points: count }))
   .max(256);
 
+export const placementsSchema = z
+  .array(
+    z.object({
+      place: z.string().trim().min(1, "Every place needs a name, like Champion.").max(40),
+      teamId: z.string().trim().max(80),
+    }),
+  )
+  .max(12);
+
 export const scoresSchema = z
   .array(z.object({ matchId: id, scoreA: z.string().trim().max(4, "Keep scores to 4 characters."), scoreB: z.string().trim().max(4, "Keep scores to 4 characters.") }))
   .max(256);

@@ -19,6 +19,17 @@ export function formatDate(iso: string) {
   }).format(new Date(year, month - 1, day));
 }
 
+export function linkOrigin(url?: string) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function formatDateRange(start: string, end: string) {
   return `${formatDate(start)} – ${formatDate(end)}`;
 }

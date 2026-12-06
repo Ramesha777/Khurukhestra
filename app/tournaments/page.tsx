@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BannerPreconnect } from "@/components/shared/banner-preconnect";
 import { Container } from "@/components/shared/container";
 import { PageHero } from "@/components/shared/page-hero";
 import { TournamentExplorer } from "@/components/tournaments/tournament-explorer";
@@ -21,6 +22,7 @@ export default async function TournamentsPage({
 
   return (
     <>
+      <BannerPreconnect urls={tournaments.map((tournament) => tournament.bannerUrl)} />
       <PageHero
         eyebrow="Tournaments"
         title="Find a lobby worth playing."

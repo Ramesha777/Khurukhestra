@@ -243,6 +243,12 @@ export function TournamentForm({
         <Field label="Contact email" htmlFor="contactEmail" error={errors.contactEmail}>
           <Input id="contactEmail" name="contactEmail" type="email" className={fieldClass} defaultValue={values.contactEmail} />
         </Field>
+        <Field label="Contact phone" htmlFor="contactPhone" error={errors.contactPhone}>
+          <Input id="contactPhone" name="contactPhone" type="tel" className={fieldClass} defaultValue={values.contactPhone} placeholder="98XXXXXXXX" />
+        </Field>
+        <Field label="WhatsApp" htmlFor="contactWhatsapp" error={errors.contactWhatsapp}>
+          <Input id="contactWhatsapp" name="contactWhatsapp" type="tel" className={fieldClass} defaultValue={values.contactWhatsapp} placeholder="98XXXXXXXX" />
+        </Field>
       </div>
       <section className="rounded-xl border border-white/10 bg-black/15 p-4 sm:p-5" aria-labelledby="tournament-sponsors-heading">
         <div className="flex flex-wrap items-start justify-between gap-3">

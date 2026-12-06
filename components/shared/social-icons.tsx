@@ -1,5 +1,4 @@
-import type { SocialId } from "@/lib/site";
-import { socials } from "@/lib/site";
+import { socials, type SiteCms, type SocialId } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function SocialIcon({ id, className }: { id: SocialId; className?: string }) {
@@ -53,12 +52,17 @@ export function SocialLinks({
   ids,
   className,
   iconClassName,
+  hrefs,
 }: {
   ids?: SocialId[];
   className?: string;
   iconClassName?: string;
+  hrefs?: Pick<SiteCms, SocialId>;
 }) {
-  const items = ids ? socials.filter((item) => ids.includes(item.id)) : socials;
+  const items = socials
+    .filter((item) => !ids || ids.includes(item.id))
+    .map((item) => ({ ...item, href: hrefs ? hrefs[item.id] : item.href }))
+    .filter((item) => item.href);
 
   return (
     <ul className={cn("flex flex-wrap items-center gap-2", className)}>

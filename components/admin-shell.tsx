@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ClipboardList, LayoutDashboard, Menu, ShieldCheck, Trophy, WalletCards, X } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Menu, ShieldCheck, Trophy, WalletCards, X } from "lucide-react";
 import { useAdminIdentity } from "@/components/admin/admin-role-provider";
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,9 @@ export function AdminShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const navigation = admin.role === "super_admin" ? [...links, { href: "/admin/users", label: "Admin access", icon: ShieldCheck }] : links;
+  const navigation = admin.role === "super_admin"
+    ? [...links, { href: "/admin/cms", label: "CMS", icon: FileText }, { href: "/admin/users", label: "Admin access", icon: ShieldCheck }]
+    : links;
   const displayName = admin.displayName || admin.email;
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase() || "A";
   const avatarUrl = admin.avatarUrl.startsWith("https://") ? admin.avatarUrl : "";

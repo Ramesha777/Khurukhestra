@@ -14,6 +14,7 @@ import {
   scheduleSchema,
   scoresSchema,
   standingsSchema,
+  placementsSchema,
   teamStatuses,
   updatesSchema,
 } from "@/lib/tournaments/sections";
@@ -100,6 +101,13 @@ export async function saveSectionAction(_state: SectionState, formData: FormData
     const teams = new Set(tournament.teams.map((team) => team.id));
     if (parsed.data.some((row) => !teams.has(row.teamId))) return fail("A team in the table is no longer a participant. Reload the page.");
     next = { ...tournament, standings: [...parsed.data].sort((a, b) => b.points - a.points || b.wins - a.wins) };
+  } else if (section === "placements") {
+    const parsed = placementsSchema.safeParse(payload);
+    if (!parsed.success) return fail(firstIssue(parsed.error));
+    const teams = new Set(tournament.teams.map((team) => team.id));
+    const placements = parsed.data.filter((row) => row.teamId);
+    if (placements.some((row) => !teams.has(row.teamId))) return fail("A placed team is no longer a participant. Reload the page.");
+    next = { ...tournament, placements };
   } else if (section === "scores") {
     const parsed = scoresSchema.safeParse(payload);
     if (!parsed.success) return fail(firstIssue(parsed.error));
@@ -214,7 +222,7 @@ export async function setRegistrationStatusAction(slug: string, registrationId: 
     if (existing) {
       await saveTournament({
         ...tournament,
-        teams: tournament.teams.map((team) => (team.id === id ? { ...team, status } : team)),
+        teams: tournament.teams.map((team) => (team.id === id ? { ...team, status, members, ...(logoUrl ? { logoUrl } : {}) } : team)),
       });
     } else if (status !== "pending") {
       const name = String(data.team_name).trim();

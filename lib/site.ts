@@ -12,6 +12,43 @@ export function siteOrigin() {
   return vercelOrigin() || "https://khurukshetra.com";
 }
 
+export const socials = [
+  { id: "discord", label: "Discord", href: "https://discord.gg/khurukshetra" },
+  { id: "facebook", label: "Facebook", href: "https://facebook.com/khurukshetra" },
+  { id: "instagram", label: "Instagram", href: "https://instagram.com/khurukshetra" },
+  { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@khurukshetra" },
+  { id: "youtube", label: "YouTube", href: "https://youtube.com/@khurukshetra" },
+] as const;
+
+export type SocialId = (typeof socials)[number]["id"];
+
+export type SiteCms = {
+  email: string;
+  phone: string;
+  mobile: string;
+  whatsapp: string;
+  hours: string;
+  discord: string;
+  facebook: string;
+  instagram: string;
+  tiktok: string;
+  youtube: string;
+};
+
+export function socialHref(source: Pick<SiteCms, SocialId> | undefined, id: SocialId) {
+  if (!source) return socials.find((item) => item.id === id)?.href ?? "";
+  return source[id];
+}
+
+export function dialDigits(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("977")) return digits;
+  if (digits.startsWith("0")) return `977${digits.slice(1)}`;
+  if (digits.length === 10) return `977${digits}`;
+  return digits;
+}
+
 export const site = {
   name: "Khurukshetra",
   get url() {
@@ -48,12 +85,3 @@ export const footerSupport = [
   { href: "/privacy", label: "Privacy Policy" },
 ] as const
 
-export const socials = [
-  { id: "discord", label: "Discord", href: "https://discord.gg/khurukshetra" },
-  { id: "facebook", label: "Facebook", href: "https://facebook.com/khurukshetra" },
-  { id: "instagram", label: "Instagram", href: "https://instagram.com/khurukshetra" },
-  { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@khurukshetra" },
-  { id: "youtube", label: "YouTube", href: "https://youtube.com/@khurukshetra" },
-] as const
-
-export type SocialId = (typeof socials)[number]["id"]

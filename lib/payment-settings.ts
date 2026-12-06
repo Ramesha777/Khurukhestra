@@ -61,7 +61,7 @@ export function emptyPaymentMethods(): PaymentMethod[] {
   }));
 }
 
-export async function readPaymentSettings() {
+export async function readPaymentSettingsUncached() {
   const { data, error } = await createSupabase()
     .from("payment_settings")
     .select("methods")

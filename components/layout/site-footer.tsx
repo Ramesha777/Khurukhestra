@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Mail, Phone } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { Brand } from "@/components/shared/brand";
 import { Container } from "@/components/shared/container";
 import { SocialLinks } from "@/components/shared/social-icons";
-import { footerPlatform, footerSupport, site } from "@/lib/site";
+import { dialDigits, footerPlatform, footerSupport, type SiteCms } from "@/lib/site";
 
-export function SiteFooter() {
+export function SiteFooter({ contact }: { contact: SiteCms }) {
   return (
     <footer className="border-t border-white/10 bg-[#07080c]">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
@@ -47,33 +47,48 @@ export function SiteFooter() {
           <ul className="mt-4 space-y-3 text-sm text-zinc-400">
             <li className="flex gap-2">
               <Mail className="mt-0.5 size-4 shrink-0 text-red-500" />
-              <a className="hover:text-white" href={`mailto:${site.email}`}>
-                {site.email}
+              <a className="hover:text-white" href={`mailto:${contact.email}`}>
+                {contact.email}
               </a>
             </li>
-            <li className="flex gap-2">
-              <Phone className="mt-0.5 size-4 shrink-0 text-red-500" />
-              <span>
-                <a className="block hover:text-white" href={`tel:${site.phone.replace(/\s/g, "")}`}>
-                  {site.phone}
+            {contact.phone || contact.mobile ? (
+              <li className="flex gap-2">
+                <Phone className="mt-0.5 size-4 shrink-0 text-red-500" />
+                <span>
+                  {contact.phone ? <a className="block hover:text-white" href={`tel:+${dialDigits(contact.phone)}`}>{contact.phone}</a> : null}
+                  {contact.mobile ? <a className="block hover:text-white" href={`tel:+${dialDigits(contact.mobile)}`}>{contact.mobile}</a> : null}
+                </span>
+              </li>
+            ) : null}
+            {contact.whatsapp ? (
+              <li className="flex gap-2">
+                <MessageCircle className="mt-0.5 size-4 shrink-0 text-red-500" />
+                <a className="hover:text-white" href={`https://wa.me/${dialDigits(contact.whatsapp)}`} target="_blank" rel="noreferrer">
+                  {contact.whatsapp}
                 </a>
-                <a className="block hover:text-white" href={`tel:${site.mobile.replace(/[^\d+]/g, "")}`}>
-                  {site.mobile}
-                </a>
-              </span>
-            </li>
+              </li>
+            ) : null}
           </ul>
         </div>
 
         <div className="lg:col-span-2">
           <h2 className="font-heading text-sm font-bold tracking-wide text-white uppercase">Follow Us</h2>
-          <SocialLinks className="mt-4" />
+          <SocialLinks
+            className="mt-4"
+            hrefs={{
+              discord: contact.discord,
+              facebook: contact.facebook,
+              instagram: contact.instagram,
+              tiktok: contact.tiktok,
+              youtube: contact.youtube,
+            }}
+          />
         </div>
       </Container>
       <div className="border-t border-white/10">
         <Container className="flex flex-col gap-2 py-4 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Khurukshetra. All rights reserved.</p>
-          <p>Match desk hours: {site.hours}</p>
+          <p>Match desk hours: {contact.hours}</p>
         </Container>
       </div>
     </footer>

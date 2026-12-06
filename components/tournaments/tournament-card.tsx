@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { PendingLink } from "@/components/pending-link";
 import { Calendar, Trophy, Users } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -28,7 +29,7 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-[#12141c] ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:ring-red-500/70 hover:shadow-[0_24px_50px_-28px_rgba(220,38,38,0.7)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div
-        className="relative h-44"
+        className="relative h-44 overflow-hidden"
         style={{
           backgroundColor: game.accent,
           backgroundImage: tournament.bannerUrl
@@ -37,31 +38,27 @@ export function TournamentCard({ tournament }: { tournament: Tournament }) {
               ? "linear-gradient(0deg, rgb(0 0 0 / 55%), rgb(0 0 0 / 12%)), repeating-conic-gradient(rgb(255 255 255 / 14%) 0% 25%, rgb(0 0 0 / 10%) 0% 50%)"
               : artworkPanel === undefined
                 ? `linear-gradient(145deg, #090b10 0%, ${game.accent}99 55%, #2a0c10 100%)`
-              : `linear-gradient(0deg, rgb(0 0 0 / 65%), rgb(0 0 0 / 8%) 75%), url(${gameArtwork.src})`,
-          backgroundSize: tournament.bannerUrl
-            ? undefined
-            : chessFallback
-              ? "100% 100%, 64px 64px"
-              : artworkPanel === undefined
-                ? undefined
-                : "100% 100%, 600% auto",
-          backgroundPosition: tournament.bannerUrl
-            ? undefined
-            : chessFallback
-              ? "center"
-              : artworkPanel === undefined
-                ? undefined
-                : `center, ${artworkPanel * 20}% 0%`,
+                : undefined,
+          backgroundSize: chessFallback ? "100% 100%, 64px 64px" : undefined,
         }}
       >
         {tournament.bannerUrl ? (
           <img src={tournament.bannerUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        ) : artworkPanel !== undefined ? (
+          <Image
+            src={gameArtwork}
+            alt=""
+            sizes="1200px"
+            quality={60}
+            className="pointer-events-none absolute top-0 h-auto w-[600%] max-w-none"
+            style={{ left: `${artworkPanel * -100}%` }}
+          />
         ) : chessFallback ? (
           <span className="absolute top-1/2 right-8 -translate-y-1/2 font-serif text-8xl text-white/50 drop-shadow-lg" aria-hidden>♟</span>
         ) : artworkPanel === undefined ? (
           <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(rgba(255,255,255,0.16)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.16)_1px,transparent_1px)] [background-size:18px_18px]" />
         ) : null}
-        {tournament.bannerUrl ? <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" /> : null}
+        {tournament.bannerUrl || artworkPanel !== undefined ? <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" /> : null}
         <p className="absolute bottom-3 left-4 font-heading text-2xl font-extrabold tracking-wide text-white uppercase italic">
           {game.short}
         </p>

@@ -1,6 +1,8 @@
 import { WorldCupBracket } from "@/components/tournaments/world-cup-bracket";
+import { isBattlegroundFormat } from "@/lib/labels";
 import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { formatDate } from "@/lib/format";
+import { teamLogoMap } from "@/lib/tournaments/logos";
 import type { Tournament } from "@/lib/types";
 
 const statusCopy = {
@@ -11,27 +13,35 @@ const statusCopy = {
 
 export function SchedulePanel({ tournament, board = null }: { tournament: Tournament; board?: BattlegroundBoard | null }) {
   const liveStages = board?.ready ? board.stages.filter((stage) => stage.groups.length) : [];
-  const hasGroups = !liveStages.length && Boolean(tournament.groups?.length);
+  const lobbyStages = liveStages
+    .map((stage) => ({ ...stage, groups: stage.groups.filter((group) => group.matches.length) }))
+    .filter((stage) => stage.groups.length);
+  const scheduledNames = new Set(lobbyStages.flatMap((stage) => stage.groups.map((group) => group.name.trim().toLowerCase())));
+  const published = (tournament.groups ?? []).filter((group) => group.matches.length && !scheduledNames.has(group.name.trim().toLowerCase()));
   const hasBracket = Boolean(tournament.bracket?.length);
+  const stagesToShow = lobbyStages.length ? lobbyStages : published.length ? [] : liveStages;
 
-  if (!liveStages.length && !hasGroups && !hasBracket) {
+  if (!stagesToShow.length && !published.length && !hasBracket) {
     return <p className="text-sm text-zinc-400">The schedule is published after registration closes.</p>;
   }
 
   return (
     <div className="space-y-8">
-      {liveStages.length ? (
+      {stagesToShow.length ? (
         <div className="space-y-4">
           <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
             Match times and room IDs for each group. Use Filter on the Participants tab to see the teams in a group. Room IDs are public. Passwords go to confirmed captains 30 minutes before the match and are not posted here.
           </p>
-          {liveStages.map((stage) => (
+          {stagesToShow.map((stage) => (
             <section key={stage.id} className="space-y-3">
               <h3 className="font-heading text-xl text-white">{stage.name}</h3>
               <div className="grid gap-4 lg:grid-cols-2">
                 {stage.groups.map((group) => (
                   <article key={group.id} className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-                    <h4 className="font-heading text-lg text-white">{group.name}</h4>
+                    <h4 className="font-heading text-lg text-white">
+                      {group.name}
+                      <span className="ml-2 text-sm font-normal text-zinc-400">{group.teamIds.length} {group.teamIds.length === 1 ? "team" : "teams"}</span>
+                    </h4>
                     {group.matches.length ? (
                       <ul className="mt-3 space-y-2">
                         {group.matches.map((match) => (
@@ -56,16 +66,16 @@ export function SchedulePanel({ tournament, board = null }: { tournament: Tourna
           ))}
         </div>
       ) : null}
-      {hasGroups ? (
+      {published.length ? (
         <div className="space-y-4">
           <p className="max-w-2xl text-sm leading-relaxed text-zinc-400">
             Room IDs are public. Passwords go to confirmed captains 30 minutes before the match and are not posted here.
-            {tournament.format === "battle-royale"
+            {isBattlegroundFormat(tournament.format)
               ? " This lobby layout is used for PUBG Mobile, Free Fire, and COD Mobile."
               : " Boards below are the published pairings."}
           </p>
           <div className="grid gap-4 lg:grid-cols-3">
-            {tournament.groups?.map((group) => (
+            {published.map((group) => (
               <section key={group.name} className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
                 <h3 className="font-heading text-lg text-white">{group.name}</h3>
                 <ul className="mt-3 space-y-3">
@@ -113,7 +123,7 @@ export function SchedulePanel({ tournament, board = null }: { tournament: Tourna
               Half the field is on the left and half is on the right. The final is in the center, and the draw follows the registration limit.
             </p>
           </div>
-          <WorldCupBracket rounds={tournament.bracket ?? []} prizes={tournament.prizes} title={tournament.title} />
+          <WorldCupBracket rounds={tournament.bracket ?? []} prizes={tournament.prizes} title={tournament.title} logos={teamLogoMap(tournament.teams)} />
         </div>
       ) : null}
     </div>

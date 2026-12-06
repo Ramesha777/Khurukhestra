@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BannerPreconnect } from "@/components/shared/banner-preconnect";
 import { Container } from "@/components/shared/container";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { TournamentCard } from "@/components/tournaments/tournament-card";
@@ -11,6 +12,7 @@ export async function UpcomingTournaments() {
 
   return (
     <section className="py-16 sm:py-20" aria-labelledby="upcoming-heading">
+      <BannerPreconnect urls={events.map((tournament) => tournament.bannerUrl)} />
       <Container>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <SectionHeading

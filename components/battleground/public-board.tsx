@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { Crosshair, Crown, Layers, Trophy, Users } from "lucide-react";
-import { aggregateStandings, flattenMatches, rankScoreboard } from "@/lib/battleground/score";
+import { aggregateStandings, flattenMatches, playerKillTotals, rankScoreboard } from "@/lib/battleground/score";
 import type { BattlegroundBoard } from "@/lib/battleground/types";
 import { useBattlegroundLive } from "@/hooks/use-battleground-live";
 import { cn } from "@/lib/utils";
 import { LiveStreamCard } from "@/components/tournaments/live-stream-card";
+import { MatchResultForm } from "@/components/battleground/match-result-form";
 
 const filler = new Set(["team", "the", "esports", "gaming", "clan", "squad"]);
 const tagTones = [
@@ -77,19 +77,25 @@ export function PublicBoard({
   const selected = groupMatches.find((match) => match.id === matchId) ?? postedGroupMatches[postedGroupMatches.length - 1] ?? groupMatches[0];
 
   const overall = aggregateStandings(flattenMatches(stageMatches));
+  const mvp = playerKillTotals(editable || board.publishMvp ? board.matches : []);
   const groupStandings = aggregateStandings(flattenMatches(groupMatches));
   const scoreboard = selected ? rankScoreboard(selected.results) : [];
   const names = new Map(board.entrants.map((team) => [team.id, team.name]));
-  const played = new Map(groupStandings.map((row) => [row.teamId, row]));
-  const roster = (group?.teamIds ?? [])
-    .map((id) => {
-      const row = played.get(id);
-      return { teamId: id, teamName: row?.teamName ?? names.get(id) ?? id, played: row?.played ?? 0, totalPoints: row?.totalPoints ?? 0, order: row?.rank ?? 9999 };
-    })
-    .sort((a, b) => a.order - b.order || a.teamName.localeCompare(b.teamName))
-    .map((row, index) => ({ ...row, rank: index + 1 }));
   const team = overall.find((row) => row.teamId === teamId);
   const pick = (id: string) => setTeamId((current) => (current === id ? null : id));
+  const entryTeams = (group?.teamIds ?? []).map((id) => board.entrants.find((item) => item.id === id) ?? { id, name: names.get(id) ?? id, members: [] });
+  const scoreEntry = editable && selected && entryTeams.length ? (
+    <MatchResultForm
+      key={selected.id}
+      tournamentId={tournamentId}
+      matchId={selected.id}
+      teams={entryTeams}
+      rules={board.rules}
+      pointsPerKill={board.pointsPerKill}
+      existing={selected.results.map((result) => ({ teamId: result.teamId, position: result.position, kills: result.kills }))}
+      existingPlayers={selected.players}
+    />
+  ) : null;
 
   return (
     <div className="space-y-5">
@@ -130,13 +136,13 @@ export function PublicBoard({
         <div className="grid items-start gap-5 md:grid-cols-[7fr_3fr] lg:grid-cols-[3fr_2fr]">
           <LiveStreamCard stream={selected.liveStream} tournamentName={tournamentName} matchName={`${selected.groupName} • Match ${selected.matchNumber}`} />
           <div className="space-y-5">
-            <Panel heading="Live Leaderboard" note="Current match" icon={<Crosshair className="size-4" aria-hidden />} title={`Match ${selected.matchNumber} · ${selected.groupName}`} tag={selected.mapName || "Battleground"}>
-              <BoardTable rows={scoreboard} empty="Results have not been posted for this match." minWidth={320} columns={[
+            <Panel heading={editable ? "Enter scores" : "Live Leaderboard"} note="Current match" icon={<Crosshair className="size-4" aria-hidden />} title={`Match ${selected.matchNumber} · ${selected.groupName}`} tag={selected.mapName || "Battleground"}>
+              {scoreEntry ?? <BoardTable rows={scoreboard} empty="Results have not been posted for this match." minWidth={320} columns={[
                 { label: "#", cell: (row) => <RankBadge rank={row.rank} /> },
                 { label: "Team", align: "left", cell: (row) => <span className="text-white">{row.teamName}</span> },
                 { label: "Kills", cell: (row) => row.kills },
                 { label: "Total", strong: true, cell: (row) => row.totalPoints },
-              ]} />
+              ]} />}
             </Panel>
             <Panel heading="Current Standings" icon={<Layers className="size-4" aria-hidden />} title={group ? group.name : "Standings"}>
               <BoardTable rows={groupStandings} empty="No posted matches in this group." minWidth={320} columns={[
@@ -160,21 +166,16 @@ export function PublicBoard({
         </div>
       ) : (
       <div className="grid gap-5 lg:grid-cols-2">
+        <div className={editable ? "lg:col-span-2" : undefined}>
         <Panel
-          heading="Match Scoreboard"
+          heading={editable ? "Enter scores" : "Match Scoreboard"}
           note="Single Match"
           icon={<Crosshair className="size-4" aria-hidden />}
           title={selected ? `Match ${selected.matchNumber} – ${selected.groupName}` : "No match yet"}
           tag={selected?.mapName || "Battleground"}
           pill={selected ? <StatusPill done={selected.results.length > 0} /> : null}
-          footer={
-            editable && selected ? (
-              <Link className="btn" href={`/admin/tournaments/${tournamentId}/battleground/matches/${selected.id}`}>
-                Edit this match
-              </Link>
-            ) : null
-          }
         >
+          {scoreEntry ?? (
           <BoardTable
             rows={scoreboard}
             empty="Results have not been posted for this match."
@@ -189,7 +190,9 @@ export function PublicBoard({
               { label: "Total", strong: true, cell: (row) => row.totalPoints },
             ]}
           />
+          )}
         </Panel>
+        </div>
 
         <Panel
           heading="Group Standings"
@@ -214,6 +217,7 @@ export function PublicBoard({
           />
         </Panel>
 
+        {editable ? (
         <Panel
           heading="Tournament Overall Standings"
           icon={<Trophy className="size-4" aria-hidden />}
@@ -235,30 +239,32 @@ export function PublicBoard({
             ]}
           />
         </Panel>
+        ) : null}
+      </div>
+      )}
 
+      {mvp.length && (board.publishMvp || editable) ? (
         <Panel
-          heading="Teams List"
-          icon={<Users className="size-4" aria-hidden />}
-          title={group ? `Teams – ${group.name}` : "Teams"}
-          pill={<CountPill>{`${roster.length} ${roster.length === 1 ? "Team" : "Teams"}`}</CountPill>}
+          heading="MVP"
+          note={board.publishMvp ? "Published" : "Admin"}
+          icon={<Crown className="size-4" aria-hidden />}
+          title="Player kills"
+          pill={<CountPill>{board.publishMvp ? "On the public results" : "Hidden from players"}</CountPill>}
         >
           <BoardTable
-            rows={roster}
-            highlight={false}
-            empty="No teams have been placed in this group."
+            rows={mvp.map((row, index) => ({ ...row, rank: index + 1 }))}
+            empty="No player kills have been entered."
             minWidth={420}
             columns={[
-              { label: "#", cell: (row) => <RankBadge rank={row.rank} crown={false} /> },
-              { label: "Logo", cell: (row) => <LogoSlot name={row.teamName} /> },
-              { label: "Tag", cell: (row) => <TagPill name={row.teamName} /> },
-              { label: "Team Name", align: "left", cell: (row) => <span className="font-medium text-white">{row.teamName}</span> },
-              { label: "Matches", cell: (row) => row.played },
-              { label: "Points", strong: true, cell: (row) => row.totalPoints },
+              { label: "#", cell: (row) => <RankBadge rank={row.rank} /> },
+              { label: "Player", align: "left", cell: (row) => <span className="text-white">{row.playerName}{row.playerId ? <span className="ml-2 text-zinc-500">{row.playerId}</span> : null}</span> },
+              { label: "Team", align: "left", cell: (row) => <span className="text-zinc-300">{row.teamName}</span> },
+              { label: "Matches", cell: (row) => row.matches },
+              { label: "Kills", strong: true, cell: (row) => row.kills },
             ]}
           />
         </Panel>
-      </div>
-      )}
+      ) : null}
 
       {team ? (
         <Panel heading="Team Statistics" icon={<Users className="size-4" aria-hidden />} title={team.teamName} pill={<CountPill>{matchCount(team.played)}</CountPill>}>
@@ -379,7 +385,7 @@ function BoardTable<T extends { teamId: string; rank: number }>({
             rows.map((row) => {
               const lead = highlight && row.rank === 1;
               return (
-                <tr key={row.teamId}>
+                <tr key={`${row.teamId}-${row.rank}`}>
                   {columns.map((column) => (
                     <td
                       key={column.label}

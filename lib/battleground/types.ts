@@ -8,6 +8,7 @@ export type ScoringRule = {
 export type Entrant = {
   id: string;
   name: string;
+  members: { name: string; playerId: string }[];
 };
 
 export type ResultInput = {
@@ -32,6 +33,14 @@ export type BattlegroundResultView = {
   totalPoints: number;
 };
 
+export type PlayerKillView = {
+  teamId: string;
+  memberIndex: number;
+  playerName: string;
+  playerId: string;
+  kills: number;
+};
+
 export type BattlegroundMatchView = {
   id: string;
   stageId: string;
@@ -45,6 +54,7 @@ export type BattlegroundMatchView = {
   roomId: string;
   liveStream?: LiveStream;
   results: BattlegroundResultView[];
+  players: PlayerKillView[];
 };
 
 export type BattlegroundGroupView = {
@@ -87,6 +97,7 @@ export type BattlegroundBoard = {
   ready: boolean;
   scheduleReady: boolean;
   pointsPerKill: number | null;
+  publishMvp: boolean;
   rules: ScoringRule[];
   stages: BattlegroundStageView[];
   matches: BattlegroundMatchView[];

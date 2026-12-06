@@ -1,5 +1,9 @@
 import type { TeamStatus, Tournament } from "@/lib/types";
 
+export function tidyLabel(value: string) {
+  return value.trim().replace(/\s+/g, " ");
+}
+
 const verified = new Set<TeamStatus>(["confirmed", "checked-in"]);
 
 export function isVerifiedTeam(status: TeamStatus) {

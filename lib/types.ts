@@ -167,6 +167,8 @@ export interface Tournament {
   regions: string[];
   description: string;
   contactEmail: string;
+  contactPhone?: string;
+  contactWhatsapp?: string;
   bannerUrl?: string;
   sponsors?: TournamentSponsor[];
   featured?: boolean;

@@ -3,7 +3,8 @@ import { findTournament } from "@/lib/tournaments/store";
 import { registrationMembers, textValue, validateRegistration } from "@/lib/forms";
 import { canRegister } from "@/lib/labels";
 import { createSupabase } from "@/lib/supabase/server";
-import { paymentMethodIds, readPaymentSettings } from "@/lib/payment-settings";
+import { paymentMethodIds } from "@/lib/payment-settings";
+import { readPaymentSettings } from "@/lib/payment-settings-cache";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);

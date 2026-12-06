@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Container } from "@/components/shared/container";
 import { SocialIcon } from "@/components/shared/social-icons";
 import { Button } from "@/components/ui/button";
-import { socials } from "@/lib/site";
+import { socials, type SiteCms, type SocialId } from "@/lib/site";
 import { ctaClass } from "@/lib/styles";
 
-const shown = ["discord", "facebook", "instagram", "tiktok", "youtube"] as const;
-
-export function CommunityCta() {
+export function CommunityCta({ hrefs }: { hrefs: Pick<SiteCms, SocialId> }) {
+  const items = socials.map((item) => ({ ...item, href: hrefs[item.id] })).filter((item) => item.href);
+  const discord = items.find((item) => item.id === "discord");
   return (
     <section className="py-8 sm:py-12" aria-labelledby="community-heading">
       <Container>
@@ -21,15 +21,15 @@ export function CommunityCta() {
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
             Be the first to get tournament updates, announcements, and connect with players across Nepal.
           </p>
-          <Button className={`${ctaClass} mt-6 h-12 px-6`} asChild>
-            <Link href={socials[0].href} target="_blank" rel="noreferrer">
-              Join on Discord
-            </Link>
-          </Button>
+          {discord ? (
+            <Button className={`${ctaClass} mt-6 h-12 px-6`} asChild>
+              <Link href={discord.href} target="_blank" rel="noreferrer">
+                Join on Discord
+              </Link>
+            </Button>
+          ) : null}
           <ul className="mt-6 flex justify-center gap-3">
-            {socials
-              .filter((item) => shown.includes(item.id))
-              .map((item) => (
+            {items.map((item) => (
                 <li key={item.id}>
                   <a
                     href={item.href}

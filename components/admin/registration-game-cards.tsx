@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { PendingLink } from "@/components/pending-link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import gameArtwork from "@/components/images/image.png";
@@ -28,20 +29,17 @@ export function RegistrationGameCards({ cards }: { cards: RegistrationGameCard[]
         <PendingLink key={card.id} href={`/admin/registrations?game=${card.id}`} className="card game-reg-card">
           <div
             className="game-reg-art"
-            style={
-              card.bannerUrl
-                ? { background: card.accent }
-                : artworkPanel[card.id] === undefined
-                  ? { background: card.accent }
-                  : {
-                      backgroundColor: card.accent,
-                      backgroundImage: `linear-gradient(0deg, rgb(0 0 0 / 28%), rgb(0 0 0 / 4%)), url(${gameArtwork.src})`,
-                      backgroundSize: "100% 100%, 600% auto",
-                      backgroundPosition: `center, ${artworkPanel[card.id] * 20}% center`,
-                    }
-            }
+            style={{ background: card.accent }}
           >
-            {card.bannerUrl ? <img src={card.bannerUrl} alt="" /> : null}
+            {card.bannerUrl ? <img src={card.bannerUrl} alt="" /> : artworkPanel[card.id] !== undefined ? (
+              <Image
+                src={gameArtwork}
+                alt=""
+                sizes="900px"
+                quality={60}
+                style={{ position: "absolute", top: 0, right: "auto", bottom: "auto", left: `${artworkPanel[card.id] * -100}%`, width: "600%", height: "auto", maxWidth: "none", objectFit: "unset" }}
+              />
+            ) : null}
           </div>
           <div className="game-reg-body">
             <h3>{card.name}</h3>

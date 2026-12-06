@@ -38,11 +38,13 @@ export function TournamentArt({
   className,
   compact = false,
   showCopy = true,
+  priority = false,
 }: {
   tournament: Tournament;
   className?: string;
   compact?: boolean;
   showCopy?: boolean;
+  priority?: boolean;
 }) {
   const game = getGame(tournament.game);
 
@@ -55,7 +57,14 @@ export function TournamentArt({
     >
       {tournament.bannerUrl ? (
         <>
-          <img src={tournament.bannerUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          <img
+            src={tournament.bannerUrl}
+            alt=""
+            decoding="async"
+            fetchPriority={priority ? "high" : "auto"}
+            loading={priority ? "eager" : "lazy"}
+            className="absolute inset-0 size-full object-cover"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-[#07080c] via-[#07080c]/20 to-black/25" />
         </>
       ) : (

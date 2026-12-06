@@ -9,9 +9,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Container } from "@/components/shared/container";
 import { OverviewPanel } from "@/components/tournaments/overview-panel";
 import { TournamentShare } from "@/components/tournaments/tournament-share";
-import { RegisterDialog } from "@/components/tournaments/register-dialog";
 import { RulesPanel } from "@/components/tournaments/rules-panel";
-import { SchedulePanel } from "@/components/tournaments/schedule-panel";
 import { UpdatesPanel } from "@/components/tournaments/updates-panel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,8 +23,12 @@ import { ctaClass } from "@/lib/styles";
 import type { Tournament } from "@/lib/types";
 import type { LiveStream } from "@/lib/live-streams";
 import { LiveStreamCard } from "@/components/tournaments/live-stream-card";
+import { MatchDay } from "@/components/tournaments/match-day";
 import type { PaymentMethod } from "@/lib/payment-settings";
+import type { DeskMatch } from "@/lib/match-day";
 
+const SchedulePanel = dynamic(() => import("@/components/tournaments/schedule-panel").then((mod) => mod.SchedulePanel), { loading: () => <PanelSkeleton /> });
+const RegisterDialog = dynamic(() => import("@/components/tournaments/register-dialog").then((mod) => mod.RegisterDialog));
 const ParticipantsPanel = dynamic(() => import("@/components/tournaments/participants-panel").then((mod) => mod.ParticipantsPanel), { loading: () => <PanelSkeleton /> });
 const ResultsPanel = dynamic(() => import("@/components/tournaments/results-panel").then((mod) => mod.ResultsPanel), { loading: () => <PanelSkeleton /> });
 const MediaPanel = dynamic(() => import("@/components/tournaments/media-panel").then((mod) => mod.MediaPanel), { loading: () => <PanelSkeleton /> });
@@ -37,12 +39,14 @@ export function TournamentDetail({
   board = null,
   liveStream = null,
   paymentMethods = [],
+  matches = [],
 }: {
   tournament: Tournament;
   initialTab: TournamentTab;
   board?: BattlegroundBoard | null;
   liveStream?: LiveStream | null;
   paymentMethods?: PaymentMethod[];
+  matches?: DeskMatch[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -54,7 +58,7 @@ export function TournamentDetail({
   return (
     <article>
       <section className="relative pt-16">
-        <TournamentArt tournament={tournament} showCopy={false} className="h-72 sm:h-96" />
+        <TournamentArt tournament={tournament} showCopy={false} priority className="h-72 sm:h-96" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#07080c] to-transparent" />
         <Container className="relative z-10 -mt-24 pb-6">
           <StatusBadge status={tournament.status} />
@@ -111,6 +115,7 @@ export function TournamentDetail({
 
       <Container className="pb-20">
         {liveStream ? <div className="mb-7"><LiveStreamCard stream={liveStream} tournamentName={tournament.title} /></div> : null}
+        <MatchDay matches={matches} />
         <Tabs
           value={tab}
           onValueChange={(value) => {
@@ -151,7 +156,7 @@ export function TournamentDetail({
           </TabsContent>
         </Tabs>
       </Container>
-      <RegisterDialog tournament={tournament} paymentMethods={paymentMethods} open={registerOpen} onOpenChange={setRegisterOpen} />
+      {registerOpen ? <RegisterDialog tournament={tournament} paymentMethods={paymentMethods} open={registerOpen} onOpenChange={setRegisterOpen} /> : null}
     </article>
   );
 }

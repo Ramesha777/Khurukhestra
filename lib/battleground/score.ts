@@ -47,6 +47,28 @@ export function flattenMatches(matches: BattlegroundMatchView[]): FlatResult[] {
   );
 }
 
+export function playerKillTotals(matches: BattlegroundMatchView[]) {
+  const totals = new Map<string, { teamId: string; teamName: string; playerName: string; playerId: string; kills: number; matches: number }>();
+  for (const match of matches) {
+    const teamNames = new Map(match.results.map((result) => [result.teamId, result.teamName]));
+    for (const player of match.players) {
+      const key = `${player.teamId}\0${player.memberIndex}\0${player.playerId}\0${player.playerName}`;
+      const current = totals.get(key) ?? {
+        teamId: player.teamId,
+        teamName: teamNames.get(player.teamId) ?? player.teamId,
+        playerName: player.playerName,
+        playerId: player.playerId,
+        kills: 0,
+        matches: 0,
+      };
+      current.kills += player.kills;
+      current.matches += 1;
+      totals.set(key, current);
+    }
+  }
+  return [...totals.values()].sort((a, b) => b.kills - a.kills || a.playerName.localeCompare(b.playerName) || a.teamName.localeCompare(b.teamName));
+}
+
 export function aggregateStandings(rows: FlatResult[]): StandingRow[] {
   const latest = rows.reduce((max, row) => Math.max(max, row.matchNumber), 0);
   const teams = new Map<string, FlatResult[]>();
