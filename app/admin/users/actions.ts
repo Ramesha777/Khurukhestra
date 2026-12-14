@@ -30,7 +30,7 @@ export async function updateAdminUserAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const role = String(formData.get("role") ?? "") as AdminRole;
   const active = formData.get("active") === "on";
-  if (!id || (role !== "admin" && role !== "super_admin")) redirect("/admin/users?error=invalid");
+  if (!id || (role !== "admin" && role !== "super_admin" && role !== "helper")) redirect("/admin/users?error=invalid");
 
   const supabase = createSupabase();
   const { data: target, error: loadError } = await supabase.from("admin_users").select("id, email, role, active").eq("id", id).maybeSingle();

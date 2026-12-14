@@ -4,7 +4,7 @@ import { registrationMembers, textValue, validateRegistration } from "@/lib/form
 import { canRegister } from "@/lib/labels";
 import { createSupabase } from "@/lib/supabase/server";
 import { paymentMethodIds } from "@/lib/payment-settings";
-import { readPaymentSettings } from "@/lib/payment-settings-cache";
+import { readTournamentPaymentSettings } from "@/lib/payment-settings-cache";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!paymentMethodIds.some((id) => id === paymentMethod)) {
     errors.paymentMethod = "Choose a valid payment method.";
   } else {
-    const paymentSettings = await readPaymentSettings();
+    const paymentSettings = await readTournamentPaymentSettings(tournament?.ownerId);
     if (!paymentSettings.ready || !paymentSettings.methods.some((method) => method.id === paymentMethod && method.enabled)) {
       errors.paymentMethod = "This payment method is unavailable. Please choose another method or contact the organizer.";
     }

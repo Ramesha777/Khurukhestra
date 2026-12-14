@@ -53,6 +53,7 @@ supabase/migrations/*
 !supabase/migrations/20261206023000_query_indexes.sql
 !supabase/migrations/20261206040000_player_kills_mvp.sql
 !supabase/migrations/20261206053000_stage_name_fold.sql
+!supabase/migrations/20261214170000_organizer_tenants.sql
 !.cursor.md
 
 

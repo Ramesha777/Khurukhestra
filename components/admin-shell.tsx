@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ClipboardList, FileText, LayoutDashboard, Menu, ShieldCheck, Trophy, WalletCards, X } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Menu, ShieldCheck, Trophy, UserPlus, WalletCards, X } from "lucide-react";
 import { useAdminIdentity } from "@/components/admin/admin-role-provider";
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ const links = [
   { href: "/admin/registrations", label: "Registrations", icon: ClipboardList },
   { href: "/admin/payments", label: "Payments", icon: WalletCards },
 ];
+
+const helperLink = { href: "/admin/helpers", label: "Helpers", icon: UserPlus };
 
 export function AdminShell({
   children,
@@ -30,9 +32,11 @@ export function AdminShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const navigation = admin.role === "super_admin"
-    ? [...links, { href: "/admin/cms", label: "CMS", icon: FileText }, { href: "/admin/users", label: "Admin access", icon: ShieldCheck }]
-    : links;
+  const navigation = admin.role === "helper"
+    ? links
+    : admin.role === "super_admin"
+      ? [...links, helperLink, { href: "/admin/cms", label: "CMS", icon: FileText }, { href: "/admin/users", label: "Admin access", icon: ShieldCheck }]
+      : [...links, helperLink];
   const displayName = admin.displayName || admin.email;
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase() || "A";
   const avatarUrl = admin.avatarUrl.startsWith("https://") ? admin.avatarUrl : "";
@@ -97,7 +101,7 @@ export function AdminShell({
             )}
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-zinc-200">{displayName}</p>
-              <p className="mt-1 text-[10px] text-zinc-500">{admin.role === "super_admin" ? "Super Admin" : "Admin"}</p>
+              <p className="mt-1 text-[10px] text-zinc-500">{admin.role === "super_admin" ? "Super Admin" : admin.role === "helper" ? "Helper" : "Organiser"}</p>
             </div>
           </div>
           <button type="button" className="admin-sign-out" onClick={() => setSignOutOpen(true)}>

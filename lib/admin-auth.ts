@@ -6,7 +6,11 @@ import type { NextResponse } from "next/server";
 import { siteOrigin } from "@/lib/site";
 import { createSupabase } from "@/lib/supabase/server";
 
-export type AdminRole = "admin" | "super_admin";
+export type AdminRole = "admin" | "super_admin" | "helper";
+
+export function isDeskRole(role: string): role is AdminRole {
+  return role === "admin" || role === "super_admin" || role === "helper";
+}
 
 export type AdminIdentity = {
   id: string;
@@ -137,7 +141,7 @@ export async function registerGoogleAdmin(identity: GoogleIdentity): Promise<Adm
     saved = result.data;
   }
 
-  if (!saved || !saved.active || saved.google_sub !== identity.sub || (saved.role !== "admin" && saved.role !== "super_admin")) return null;
+  if (!saved || !saved.active || saved.google_sub !== identity.sub || !isDeskRole(saved.role)) return null;
   return {
     id: String(saved.id),
     googleSub: String(saved.google_sub),
@@ -160,7 +164,7 @@ export const getCurrentAdmin = cache(async function getCurrentAdmin(): Promise<A
     .maybeSingle();
   if (error?.code === "PGRST205" || /could not find the table|schema cache/i.test(error?.message ?? "")) return null;
   if (error) throw new Error(error.message);
-  if (!data || (data.role !== "admin" && data.role !== "super_admin")) return null;
+  if (!data || !isDeskRole(data.role)) return null;
   return {
     id: String(data.id),
     googleSub: String(data.google_sub),

@@ -12,7 +12,7 @@ import { formatDateRange, formatNpr } from "@/lib/format";
 import { site } from "@/lib/site";
 import artwork from "@/components/images/image.png";
 import { findTournamentStream } from "@/lib/live-stream-queries";
-import { readPaymentSettings } from "@/lib/payment-settings-cache";
+import { readTournamentPaymentSettings } from "@/lib/payment-settings-cache";
 import { liveMatches } from "@/lib/match-day";
 
 type Props = {
@@ -62,7 +62,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const [board, liveStream, paymentSettings] = await Promise.all([
     isBattlegroundFormat(tournament.format) ? loadPublicBattleground(tournament.slug) : Promise.resolve(null),
     findTournamentStream(tournament.slug),
-    readPaymentSettings(),
+    readTournamentPaymentSettings(tournament.ownerId),
   ]);
 
   return (

@@ -62,7 +62,7 @@ const submitted = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
-export async function listRegistrations(options: { includeProofs?: boolean } = {}): Promise<RegistrationRecord[]> {
+export async function listRegistrations(options: { includeProofs?: boolean; slugs?: string[] } = {}): Promise<RegistrationRecord[]> {
   const supabase = createSupabase();
   const { data, error } = await supabase
     .from("registrations")
@@ -70,7 +70,7 @@ export async function listRegistrations(options: { includeProofs?: boolean } = {
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
 
-  const rows = data ?? [];
+  const rows = (data ?? []).filter((row) => !options.slugs || options.slugs.includes(String(row.tournament_slug)));
   const proofKeys = rows.flatMap((row) => typeof row.payment_screenshot_key === "string" ? [row.payment_screenshot_key] : []);
   const signed = options.includeProofs !== false && proofKeys.length
     ? await supabase.storage.from("registration-proofs").createSignedUrls(proofKeys, 3600)

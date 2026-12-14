@@ -6,11 +6,13 @@ import { ScoreEntryList } from "@/components/admin/score-entry-list";
 import { ScoringForm } from "@/components/battleground/scoring-form";
 import { battlegroundSetupSql, loadBattleground } from "@/lib/battleground/queries";
 import { isBattlegroundFormat } from "@/lib/labels";
+import { requireTournamentManager } from "@/lib/organizers";
 import { findTournament, tournamentsReady } from "@/lib/tournaments/store";
 
 export default async function BattlegroundScoringPage({ params }: { params: Promise<{ slug: string }> }) {
   if (!(await tournamentsReady())) redirect("/admin/tournaments");
   const { slug } = await params;
+  await requireTournamentManager(slug);
   const tournament = await findTournament(slug);
   if (!tournament) notFound();
   if (!isBattlegroundFormat(tournament.format)) redirect(`/admin/tournaments/${slug}`);

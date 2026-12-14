@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-auth";
+import { canDeleteTournament, requireTournamentManager } from "@/lib/organizers";
 import { applyWinner } from "@/lib/tournaments/bracket";
 import { readTournamentFields, tournamentFromFields } from "@/lib/tournaments/form";
 import { findTournament, removeTournament, saveTournament } from "@/lib/tournaments/store";
@@ -11,6 +12,13 @@ export type TournamentFormState = {
   errors: Record<string, string>;
   message: string;
 };
+
+function saveError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (/organizer migration/i.test(message)) return "Apply the organizer migration in Supabase before assigning an organiser.";
+  if (/not set up/i.test(message)) return "Create the tournaments table in Supabase first.";
+  return "";
+}
 
 function refresh(slug?: string) {
   revalidatePath("/");
@@ -28,7 +36,8 @@ export async function createTournamentAction(
   _state: TournamentFormState,
   formData: FormData,
 ): Promise<TournamentFormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (admin.role === "helper") redirect("/admin/tournaments");
   const { errors, fields } = readTournamentFields(formData);
   if (Object.keys(errors).length) return { errors, message: "" };
 
@@ -36,14 +45,10 @@ export async function createTournamentAction(
   if (existing) return { errors: { slug: "That slug is already used." }, message: "" };
 
   try {
-    await saveTournament(tournamentFromFields(fields));
+    await saveTournament(tournamentFromFields(fields), { ownerId: admin.id });
   } catch (error) {
     console.error(error);
-    const missing = error instanceof Error && /not set up/i.test(error.message);
-    return {
-      errors: { form: missing ? "Create the tournaments table in Supabase first." : "The tournament could not be saved." },
-      message: "",
-    };
+    return { errors: { form: saveError(error) || "The tournament could not be saved." }, message: "" };
   }
 
   refresh(fields.slug);
@@ -54,10 +59,8 @@ export async function updateTournamentAction(
   _state: TournamentFormState,
   formData: FormData,
 ): Promise<TournamentFormState> {
-  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
-  const existing = await findTournament(slug);
-  if (!existing) return { errors: { form: "This tournament no longer exists." }, message: "" };
+  const { tournament: existing } = await requireTournamentManager(slug);
 
   const { errors, fields } = readTournamentFields(formData, existing.slug);
   if (Object.keys(errors).length) return { errors, message: "" };
@@ -66,11 +69,7 @@ export async function updateTournamentAction(
     await saveTournament(tournamentFromFields(fields, existing));
   } catch (error) {
     console.error(error);
-    const missing = error instanceof Error && /not set up/i.test(error.message);
-    return {
-      errors: { form: missing ? "Create the tournaments table in Supabase first." : "The tournament could not be updated." },
-      message: "",
-    };
+    return { errors: { form: saveError(error) || "The tournament could not be updated." }, message: "" };
   }
 
   refresh(existing.slug);
@@ -78,9 +77,10 @@ export async function updateTournamentAction(
 }
 
 export async function deleteTournamentAction(formData: FormData) {
-  await requireAdmin();
   const slug = String(formData.get("slug") ?? "");
   if (!slug) redirect("/admin/tournaments");
+  const { admin, tournament } = await requireTournamentManager(slug);
+  if (!canDeleteTournament(admin, tournament.ownerId)) redirect(`/admin/tournaments/${slug}?error=delete`);
 
   try {
     await removeTournament(slug);
@@ -94,8 +94,7 @@ export async function deleteTournamentAction(formData: FormData) {
 }
 
 export async function pickBracketWinner(slug: string, matchId: string, winner: string) {
-  await requireAdmin();
-  const tournament = await findTournament(slug);
+  const { tournament } = await requireTournamentManager(slug);
   if (!tournament?.bracket?.length) return;
 
   const bracket = applyWinner(tournament.bracket, matchId, winner);

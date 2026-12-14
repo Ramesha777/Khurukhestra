@@ -5,6 +5,8 @@ import { statusLabel } from "@/lib/labels";
 import { RegistrationGameCards } from "@/components/admin/registration-game-cards";
 import { RegistrationTable } from "@/components/admin/registration-table";
 import { listRegistrations, registrationGameCards } from "@/lib/admin/registrations";
+import { requireAdmin } from "@/lib/admin-auth";
+import { listManagedTournaments } from "@/lib/organizers";
 
 const approvalErrors: Record<string, string> = {
   missing: "That registration could not be found. Reload the page.",
@@ -19,7 +21,9 @@ export default async function Registrations({
   searchParams: Promise<{ game?: string; error?: string }>;
 }) {
   const { game, error } = await searchParams;
-  const rows = await listRegistrations();
+  const admin = await requireAdmin();
+  const managed = await listManagedTournaments(admin);
+  const rows = await listRegistrations({ slugs: managed.map((event) => event.slug) });
   const cards = registrationGameCards(rows);
   const selected = cards.find((card) => card.id === game);
 

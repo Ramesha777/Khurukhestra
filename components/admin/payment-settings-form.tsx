@@ -10,7 +10,7 @@ import { paymentMethodIds, paymentMethodLabels, type PaymentMethod, type Payment
 
 const initial: PaymentSettingsActionState = { error: "", message: "" };
 
-export function PaymentSettingsForm({ methods: initialMethods }: { methods: PaymentMethod[] }) {
+export function PaymentSettingsForm({ methods: initialMethods, organizerId = "" }: { methods: PaymentMethod[]; organizerId?: string }) {
   const [methods, setMethods] = useState(initialMethods);
   const [state, action, pending] = useActionState(savePaymentSettingsAction, initial);
   const [uploading, setUploading] = useState<PaymentMethodId | null>(null);
@@ -46,6 +46,7 @@ export function PaymentSettingsForm({ methods: initialMethods }: { methods: Paym
   return (
     <form action={action} className="mt-5 grid gap-4">
       <input type="hidden" name="methods" value={JSON.stringify(methods)} />
+      <input type="hidden" name="organizerId" value={organizerId} />
       {state.error ? <p className="rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{state.error}</p> : null}
       {state.message ? <p className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">{state.message}</p> : null}
       {uploadError ? <p className="text-sm text-red-300" role="alert">{uploadError}</p> : null}

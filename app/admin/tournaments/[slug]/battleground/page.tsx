@@ -6,6 +6,7 @@ import { BattlegroundNav } from "@/components/admin/battleground-nav";
 import { AdminNote } from "@/components/admin/confirm-submit";
 import { battlegroundSetupSql, loadBattleground, matchScheduleSql } from "@/lib/battleground/queries";
 import { isBattlegroundFormat } from "@/lib/labels";
+import { requireTournamentManager } from "@/lib/organizers";
 import { findTournament, tournamentsReady } from "@/lib/tournaments/store";
 
 const errors: Record<string, string> = {
@@ -32,6 +33,7 @@ export default async function BattlegroundStructurePage({
   if (!(await tournamentsReady())) redirect("/admin/tournaments");
   const { slug } = await params;
   const { error } = await searchParams;
+  await requireTournamentManager(slug);
   const tournament = await findTournament(slug);
   if (!tournament) notFound();
   if (!isBattlegroundFormat(tournament.format)) redirect(`/admin/tournaments/${slug}`);

@@ -47,6 +47,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                         <input type="hidden" name="id" value={user.id} />
                         <select name="role" defaultValue={user.role} disabled={bootstrap} aria-label={`Role for ${user.email}`}>
                           <option value="admin">Admin</option>
+                          <option value="helper">Helper</option>
                           <option value="super_admin">Super Admin</option>
                         </select>
                         <label className="flex items-center gap-2 text-xs text-zinc-400">

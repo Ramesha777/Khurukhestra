@@ -5,7 +5,9 @@ import { AdminShell } from "@/components/admin-shell";
 import { TournamentRow } from "@/components/admin/tournament-row";
 import { getGame } from "@/lib/data/games";
 import { statusLabel } from "@/lib/labels";
-import { listTournaments, tournamentsReady } from "@/lib/tournaments/store";
+import { requireAdmin } from "@/lib/admin-auth";
+import { listManagedTournaments } from "@/lib/organizers";
+import { ownersColumnReady, tournamentsReady } from "@/lib/tournaments/store";
 
 const setupSql = readFileSync(join(process.cwd(), "supabase/migrations/20261204100000_core.sql"), "utf8");
 
@@ -28,7 +30,8 @@ export default async function AdminTournamentsPage() {
     );
   }
 
-  const tournaments = await listTournaments();
+  const admin = await requireAdmin();
+  const [tournaments, ownersReady] = await Promise.all([listManagedTournaments(admin), ownersColumnReady()]);
 
   return (
     <AdminShell active="Tournaments">
@@ -38,10 +41,17 @@ export default async function AdminTournamentsPage() {
           <h1>Tournaments</h1>
           <p>Select a tournament to manage its sections.</p>
         </div>
-        <Link className="btn btn-primary" href="/admin/tournaments/new">
-          New tournament
-        </Link>
+        {admin.role === "helper" ? null : (
+          <Link className="btn btn-primary" href="/admin/tournaments/new">
+            New tournament
+          </Link>
+        )}
       </div>
+      {!ownersReady ? (
+        <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+          Paste the organizer migration in the Supabase SQL Editor before organisers are kept separate.
+        </p>
+      ) : null}
       <div className="admin-tournament-grid">
         {tournaments.length ? tournaments.map((tournament) => (
           <TournamentRow

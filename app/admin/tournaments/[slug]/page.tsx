@@ -24,6 +24,7 @@ import { teamLogoMap } from "@/lib/tournaments/logos";
 import type { TournamentFields } from "@/lib/tournaments/form";
 import { adminSections, isAdminSection, type AdminSection } from "@/lib/tournaments/sections";
 import { loadBattleground } from "@/lib/battleground/queries";
+import { canDeleteTournament, requireTournamentManager } from "@/lib/organizers";
 import { findTournament, tournamentsReady } from "@/lib/tournaments/store";
 import { findTournamentStream } from "@/lib/live-stream-queries";
 import type { Tournament } from "@/lib/types";
@@ -39,6 +40,7 @@ export default async function TournamentWorkspacePage({
   if (!(await tournamentsReady())) redirect("/admin/tournaments");
   const { slug } = await params;
   const { section: requested, error, assignError, assigned, removed } = await searchParams;
+  const { admin } = await requireTournamentManager(slug);
   const tournament = await findTournament(slug);
   if (!tournament) notFound();
   const section: AdminSection = isAdminSection(requested) ? requested : "overview";
@@ -61,7 +63,7 @@ export default async function TournamentWorkspacePage({
           <Link className="btn" href={`/tournaments/${tournament.slug}?tab=${section === "livestream" ? "overview" : section}`}>
             View page
           </Link>
-          <DeleteTournamentButton slug={tournament.slug} title={tournament.title} />
+          {canDeleteTournament(admin, tournament.ownerId) ? <DeleteTournamentButton slug={tournament.slug} title={tournament.title} /> : null}
         </div>
       </div>
       <nav className="-mx-3 mb-1 flex max-w-full gap-2 overflow-x-auto px-3 pb-2 sm:mx-0 sm:px-0" aria-label="Tournament sections">
@@ -77,6 +79,7 @@ export default async function TournamentWorkspacePage({
         ))}
       </nav>
       {error === "delete" ? <p className="mt-4 text-sm text-red-300">The tournament could not be deleted.</p> : null}
+      {error === "helper" ? <p className="mt-4 text-sm text-red-300">The helper could not be removed.</p> : null}
       {section === "overview" ? <Overview tournament={tournament} /> : null}
       {section === "rules" ? <RulesEditor slug={tournament.slug} rules={tournament.rules} /> : null}
       {section === "participants" ? (

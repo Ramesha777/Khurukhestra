@@ -22,7 +22,7 @@ export async function listAdminUsers(): Promise<AdminUserRecord[]> {
     googleSub: typeof row.google_sub === "string" ? row.google_sub : "",
     email: String(row.email),
     displayName: String(row.display_name ?? ""),
-    role: row.role === "super_admin" ? "super_admin" : "admin",
+    role: row.role === "super_admin" || row.role === "helper" ? row.role : "admin",
     active: Boolean(row.active),
     createdAt: String(row.created_at),
   }));

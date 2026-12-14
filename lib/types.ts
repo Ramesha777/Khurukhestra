@@ -154,6 +154,7 @@ export interface Tournament {
   resultsFormat?: ResultsFormat;
   status: TournamentStatus;
   organizer: string;
+  ownerId?: string;
   prizePool: number;
   registrationFee: number;
   registrationOpens: string;

@@ -6,11 +6,13 @@ import { LiveStreamEditor } from "@/components/admin/sections/live-stream-editor
 import { loadBattleground } from "@/lib/battleground/queries";
 import { findMatchStream } from "@/lib/live-stream-queries";
 import { isBattlegroundFormat } from "@/lib/labels";
+import { requireTournamentManager } from "@/lib/organizers";
 import { findTournament, tournamentsReady } from "@/lib/tournaments/store";
 
 export default async function MatchResultPage({ params }: { params: Promise<{ slug: string; matchId: string }> }) {
   if (!(await tournamentsReady())) redirect("/admin/tournaments");
   const { slug, matchId } = await params;
+  await requireTournamentManager(slug);
   const tournament = await findTournament(slug);
   if (!tournament) notFound();
   if (!isBattlegroundFormat(tournament.format)) redirect(`/admin/tournaments/${slug}`);

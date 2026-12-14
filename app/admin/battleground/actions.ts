@@ -9,7 +9,7 @@ import { aggregateStandings, flattenMatches, scoreResult } from "@/lib/battlegro
 import { isBattlegroundFormat } from "@/lib/labels";
 import { createSupabase } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-auth";
-import { findTournament } from "@/lib/tournaments/store";
+import { requireTournamentManager } from "@/lib/organizers";
 import { loadBattleground } from "@/lib/battleground/queries";
 import { z } from "zod";
 
@@ -26,8 +26,8 @@ function refresh(slug: string, matchId?: string) {
 }
 
 async function eventOrRedirect(slug: string) {
-  const tournament = await findTournament(slug);
-  if (!tournament || !isBattlegroundFormat(tournament.format)) redirect("/admin/tournaments");
+  const { tournament } = await requireTournamentManager(slug);
+  if (!isBattlegroundFormat(tournament.format)) redirect("/admin/tournaments");
   return tournament;
 }
 
@@ -289,7 +289,7 @@ export async function saveGroupScheduleAction(_state: ActionState, formData: For
   await requireAdmin();
   const slug = String(formData.get("tournamentId") ?? "");
   const groupId = String(formData.get("groupId") ?? "");
-  const tournament = await findTournament(slug);
+  const tournament = await eventOrRedirect(slug);
   if (!tournament || !isBattlegroundFormat(tournament.format)) return { error: "This event is not a battleground tournament.", ok: false };
   if (!z.string().uuid().safeParse(groupId).success) return { error: "Choose a group made on Participants.", ok: false };
 
@@ -382,7 +382,7 @@ export async function saveScoringAction(_state: ActionState, formData: FormData)
   if (!parsed.success) return { error: firstIssue(parsed.error), ok: false };
 
   const slug = String(formData.get("tournamentId") ?? "");
-  const tournament = await findTournament(slug);
+  const tournament = await eventOrRedirect(slug);
   if (!tournament || !isBattlegroundFormat(tournament.format)) return { error: "This event is not a battleground tournament.", ok: false };
 
   const supabase = createSupabase();
@@ -434,7 +434,7 @@ export async function saveMatchResultsAction(_state: ActionState, formData: Form
   });
   if (!parsed.success) return { error: firstIssue(parsed.error), ok: false };
 
-  const tournament = await findTournament(parsed.data.tournamentId);
+  const tournament = await eventOrRedirect(parsed.data.tournamentId);
   if (!tournament || !isBattlegroundFormat(tournament.format)) return { error: "This event is not a battleground tournament.", ok: false };
   const board = await loadBattleground(tournament);
   if (!board.ready) return { error: "Create the battleground tables in Supabase first.", ok: false };
@@ -512,7 +512,7 @@ export type AdvanceState = {
 export async function advanceRoundAction(_state: AdvanceState, formData: FormData): Promise<AdvanceState> {
   await requireAdmin();
   const slug = String(formData.get("tournamentId") ?? "");
-  const tournament = await findTournament(slug);
+  const tournament = await eventOrRedirect(slug);
   if (!tournament || !isBattlegroundFormat(tournament.format)) return { error: "This event is not a battleground tournament.", ok: false, ties: [] };
   const stageId = String(formData.get("stageId") ?? "");
   const count = Number(formData.get("count"));
@@ -585,7 +585,7 @@ export async function advanceRoundAction(_state: AdvanceState, formData: FormDat
 export async function publishMvpAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const slug = String(formData.get("tournamentId") ?? "");
-  const tournament = await findTournament(slug);
+  const tournament = await eventOrRedirect(slug);
   if (!tournament || !isBattlegroundFormat(tournament.format)) return { error: "This event is not a battleground tournament.", ok: false };
   const publish = formData.get("publishMvp") === "on";
   const supabase = createSupabase();

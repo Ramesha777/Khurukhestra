@@ -80,3 +80,19 @@ export async function readPaymentSettingsUncached() {
     methods: [...parsed.data].sort((a, b) => paymentMethodIds.indexOf(a.id) - paymentMethodIds.indexOf(b.id)),
   };
 }
+
+function sortMethods(methods: PaymentMethod[]) {
+  return [...methods].sort((a, b) => paymentMethodIds.indexOf(a.id) - paymentMethodIds.indexOf(b.id));
+}
+
+export async function readPaymentSettingsForOwner(ownerId?: string) {
+  if (!ownerId) return readPaymentSettingsUncached();
+  const scoped = await createSupabase().from("organizer_payment_settings").select("methods").eq("organizer_id", ownerId).maybeSingle();
+  if (scoped.error && (scoped.error.code === "PGRST205" || scoped.error.code === "42P01" || /could not find the table|schema cache/i.test(scoped.error.message ?? ""))) {
+    return readPaymentSettingsUncached();
+  }
+  if (scoped.error) throw new Error(scoped.error.message);
+  const parsed = paymentMethodsSchema.safeParse(scoped.data?.methods);
+  if (!parsed.success) return { ready: true, methods: emptyPaymentMethods() };
+  return { ready: true, methods: sortMethods(parsed.data) };
+}
