@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { saveSiteCmsAction, type SiteCmsState } from "@/app/admin/cms/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,7 @@ export function SiteCmsForm({ values }: { values: SiteCms }) {
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
       </div>
       {state.error ? <p className="text-sm text-red-300 sm:col-span-2" role="alert">{state.error}</p> : null}
-      {state.message ? <p className="text-sm text-emerald-300 sm:col-span-2" role="status">{state.message}</p> : null}
+      <SuccessNotice active={Boolean(state.message) && !pending} title="Contact details saved" message={state.message} />
     </form>
   );
 }

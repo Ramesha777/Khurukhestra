@@ -202,7 +202,9 @@ export async function removeParticipantAction(formData: FormData) {
     back(formData, slug, "save");
   }
   refresh(slug);
-  back(formData, slug);
+  const requested = String(formData.get("returnTo") ?? "");
+  const base = requested.startsWith("/admin/") ? requested : `/admin/tournaments/${slug}?section=participants`;
+  redirect(`${base}${base.includes("?") ? "&" : "?"}removedParticipant=1`);
 }
 
 export async function setRegistrationStatusAction(slug: string, registrationId: string, status: TeamStatus) {
@@ -267,5 +269,5 @@ export async function fillBracketAction(formData: FormData) {
     redirect(`/admin/tournaments/${slug}?section=results&error=save`);
   }
   refresh(slug);
-  redirect(`/admin/tournaments/${slug}?section=results`);
+  redirect(`/admin/tournaments/${slug}?section=results&saved=bracket`);
 }

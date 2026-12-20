@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useNotice } from "@/components/notice-popup";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import { ctaClass, fieldClass } from "@/lib/styles";
 const subjects = ["General inquiry", ...supportTopics];
 
 export function ContactForm() {
+  const { showSuccess } = useNotice();
   const [values, setValues] = useState({ name: "", email: "", phone: "", subject: "", message: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
@@ -42,7 +44,7 @@ export function ContactForm() {
         return;
       }
       setDone(true);
-      toast.success("Inquiry sent. The desk will reply by email.");
+      showSuccess("Inquiry sent. The desk will reply by email.", "Inquiry sent");
     } catch {
       toast.error("The desk could not be reached.");
     } finally {

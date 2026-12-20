@@ -86,7 +86,8 @@ export async function ParticipantsSection({
                         action={removeParticipantAction}
                         fields={{ slug: tournament.slug, teamId: team.id, returnTo }}
                         label="Remove participant"
-                        confirm={`Remove ${team.name} from this tournament? Their entry remains on the Registrations page.`}
+                        title={`Remove ${team.name}?`}
+                        confirm="Their entry remains on the Registrations page."
                       />
                     </td>
                   </tr>

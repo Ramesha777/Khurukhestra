@@ -9,6 +9,7 @@ export default function Loading() {
         <SkeletonBlock className="h-10 w-32" />
         <SkeletonBlock className="h-16" />
         <SkeletonBlock className="h-12" />
+        <SkeletonBlock className="h-12" />
       </section>
     </main>
   );

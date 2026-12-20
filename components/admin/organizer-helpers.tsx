@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { inviteOrganizerHelperAction, removeOrganizerHelperAction, type InviteHelperState } from "@/app/admin/tournaments/organizer-actions";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SuccessNotice } from "@/components/notice-popup";
 import { Input } from "@/components/ui/input";
 import { fieldClass } from "@/lib/styles";
 
@@ -17,6 +19,8 @@ export function OrganizerHelpers({
   helpers: { id: string; email: string; displayName: string }[];
 }) {
   const [state, action, pending] = useActionState(inviteOrganizerHelperAction, initial);
+  const [pendingRemove, setPendingRemove] = useState<{ id: string; email: string; displayName: string } | null>(null);
+  const removeName = pendingRemove?.displayName || pendingRemove?.email;
   return (
     <section className="card mt-4">
       <h2 className="text-lg font-semibold text-white">Helpers</h2>
@@ -29,11 +33,7 @@ export function OrganizerHelpers({
                 <span className="block text-sm text-white">{helper.displayName || helper.email}</span>
                 <span className="block text-xs text-zinc-500">{helper.email}</span>
               </span>
-              <form action={removeOrganizerHelperAction}>
-                <input type="hidden" name="organizerId" value={organizerId} />
-                <input type="hidden" name="memberId" value={helper.id} />
-                <button className="btn" type="submit">Remove</button>
-              </form>
+              <button className="btn" type="button" onClick={() => setPendingRemove(helper)}>Remove</button>
             </li>
           ))}
         </ul>
@@ -44,8 +44,22 @@ export function OrganizerHelpers({
           <Input id="helper-email" name="email" type="email" className={fieldClass} placeholder="name@gmail.com" required />
         </Field>
         <Button type="submit" disabled={pending}>{pending ? "Inviting…" : "Invite helper"}</Button>
-        {state.message ? <p className="text-sm text-emerald-300 sm:col-span-2" role="status">{state.message}</p> : null}
+        <SuccessNotice active={Boolean(state.message) && !pending} title="Helper invited" message={state.message} />
       </form>
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        onOpenChange={(open) => { if (!open) setPendingRemove(null); }}
+        title="Remove this helper?"
+        description={removeName ? `${removeName} will lose access to your tournaments and will not be able to sign in unless another organiser invited them.` : "This person will lose access to your tournaments."}
+        cancelLabel="Keep helper"
+        confirm={pendingRemove ? (
+          <form action={removeOrganizerHelperAction}>
+            <input type="hidden" name="organizerId" value={organizerId} />
+            <input type="hidden" name="memberId" value={pendingRemove.id} />
+            <button className="admin-sign-out" type="submit">Remove helper</button>
+          </form>
+        ) : null}
+      />
     </section>
   );
 }

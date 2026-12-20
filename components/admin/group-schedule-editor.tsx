@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useActionState } from "react";
 import { saveGroupScheduleAction, type ActionState } from "@/app/admin/battleground/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 
 const initial: ActionState = { error: "", ok: false };
 
@@ -123,7 +124,7 @@ export function GroupScheduleEditor({
             </button>
           </div>
           {state.error ? <p className="text-sm text-red-300">{state.error}</p> : null}
-          {state.ok ? <p className="text-sm text-emerald-300">Those match times are on the public Schedule tab. Scores for them are entered on Lobbies.</p> : null}
+          <SuccessNotice active={state.ok && !pending} title="Schedule saved" message="Those match times are on the public Schedule tab. Scores for them are entered on Lobbies." />
         </form>
       ) : (
         <p className="text-sm text-zinc-400">

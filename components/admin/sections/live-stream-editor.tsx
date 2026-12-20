@@ -5,6 +5,7 @@ import { saveLiveStreamAction, type LiveStreamActionState } from "@/app/admin/to
 import type { LiveStream, StreamPlatform } from "@/lib/live-streams";
 import { streamPlatformLabel, streamPlatforms } from "@/lib/live-streams";
 import { Input } from "@/components/ui/input";
+import { SuccessNotice } from "@/components/notice-popup";
 import { SectionCard, labelClass, selectClass } from "./shared";
 
 const initial: LiveStreamActionState = { error: "", ok: false };
@@ -35,7 +36,7 @@ export function LiveStreamEditor({ tournamentId, matchId = "", stream }: { tourn
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save stream"}</button>
           {state.error ? <p className="text-sm text-red-300" role="alert">{state.error}</p> : null}
-          {state.ok ? <p className="text-sm text-emerald-300">Saved. The public page now shows this when Live is enabled.</p> : null}
+          <SuccessNotice active={state.ok && !pending} title="Stream saved" message="The public page now shows this when Live is enabled." />
         </div>
       </SectionCard>
     </form>

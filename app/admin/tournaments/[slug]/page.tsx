@@ -5,6 +5,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { BattlegroundNav } from "@/components/admin/battleground-nav";
 import { BracketEditor } from "@/components/admin/bracket-editor";
 import { AdminNote, ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { FlashNotice } from "@/components/notice-popup";
 import { DeleteTournamentButton } from "@/components/admin/delete-tournament-button";
 import { MediaEditor } from "@/components/admin/sections/media-editor";
 import { LiveStreamEditor } from "@/components/admin/sections/live-stream-editor";
@@ -35,19 +36,35 @@ export default async function TournamentWorkspacePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ section?: string; error?: string; assignError?: string; assigned?: string; removed?: string }>;
+  searchParams: Promise<{ section?: string; error?: string; assignError?: string; assigned?: string; removed?: string; created?: string; saved?: string; removedParticipant?: string; updated?: string }>;
 }) {
   if (!(await tournamentsReady())) redirect("/admin/tournaments");
   const { slug } = await params;
-  const { section: requested, error, assignError, assigned, removed } = await searchParams;
+  const query = await searchParams;
+  const { section: requested, error, assignError, assigned, removed } = query;
   const { admin } = await requireTournamentManager(slug);
   const tournament = await findTournament(slug);
   if (!tournament) notFound();
   const section: AdminSection = isAdminSection(requested) ? requested : "overview";
   const tournamentStream = section === "livestream" ? await findTournamentStream(tournament.slug, true) : null;
+  const flash = query.created === "1"
+    ? { title: "Tournament created", message: `${tournament.title} is ready to manage.`, clear: ["created"] }
+    : query.updated === "1"
+      ? { title: "Tournament updated", message: "The public page now shows these details.", clear: ["updated"] }
+    : query.saved === "bracket"
+      ? { title: "Bracket updated", message: "The bracket was filled from the current participants.", clear: ["saved"] }
+      : assigned === "1"
+        ? { title: "Group saved", message: "The group is saved.", clear: ["assigned"] }
+        : removed === "1"
+          ? { title: "Team removed", message: "That team was removed from the group and is still registered.", clear: ["removed"] }
+          : query.removedParticipant === "1"
+            ? { title: "Participant removed", message: "That participant was removed from this tournament. Their entry remains on the Registrations page.", clear: ["removedParticipant"] }
+            : null;
+  const search = new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
 
   return (
     <AdminShell active="Tournaments">
+      {flash ? <FlashNotice title={flash.title} message={flash.message} clear={flash.clear} search={search} /> : null}
       <div className="admin-heading">
         <div>
           <div className="eyebrow">
@@ -123,7 +140,11 @@ function Overview({ tournament }: { tournament: Tournament }) {
     contactPhone: tournament.contactPhone ?? "",
     contactWhatsapp: tournament.contactWhatsapp ?? "",
     bannerUrl: tournament.bannerUrl ?? "",
-    sponsors: tournament.sponsors ?? [],
+    sponsors: (tournament.sponsors ?? []).map((sponsor) => ({
+      name: sponsor.name,
+      logoUrl: sponsor.logoUrl,
+      websiteUrl: sponsor.websiteUrl ?? "",
+    })),
     featured: Boolean(tournament.featured),
     resultsFormat: tournament.resultsFormat ?? (tournament.format === "bracket" ? "bracket" : "table"),
   };
@@ -229,6 +250,7 @@ function Results({ tournament, error }: { tournament: Tournament; error?: string
           action={fillBracketAction}
           fields={{ slug: tournament.slug }}
           label="Fill bracket from participants"
+          title="Fill bracket from participants?"
           confirm="This clears picked winners and scores."
         />
       </section>

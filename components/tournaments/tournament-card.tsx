@@ -20,8 +20,8 @@ const gameArtworkPanels: Partial<Record<Tournament["game"], number>> = {
 export function TournamentCard({ tournament }: { tournament: Tournament }) {
   const game = getGame(tournament.game);
   const registered = tournament.teams.length;
-  const artworkPanel = gameArtworkPanels[tournament.game];
-  const chessFallback = tournament.game === "chess";
+  const artworkPanel = gameArtworkPanels[game.id];
+  const chessFallback = game.id === "chess";
 
   return (
     <PendingLink

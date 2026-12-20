@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { ScoreEntryList } from "@/components/admin/score-entry-list";
 import { BattlegroundNav } from "@/components/admin/battleground-nav";
 import { AdminNote } from "@/components/admin/confirm-submit";
+import { FlashNotice } from "@/components/notice-popup";
 import { battlegroundSetupSql, loadBattleground, matchScheduleSql } from "@/lib/battleground/queries";
 import { isBattlegroundFormat } from "@/lib/labels";
 import { requireTournamentManager } from "@/lib/organizers";
@@ -28,11 +29,11 @@ export default async function BattlegroundStructurePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ error?: string; assignError?: string; assigned?: string; removed?: string }>;
+  searchParams: Promise<{ error?: string; assignError?: string; assigned?: string; removed?: string; deletedMatch?: string }>;
 }) {
   if (!(await tournamentsReady())) redirect("/admin/tournaments");
   const { slug } = await params;
-  const { error } = await searchParams;
+  const { error, deletedMatch } = await searchParams;
   await requireTournamentManager(slug);
   const tournament = await findTournament(slug);
   if (!tournament) notFound();
@@ -52,6 +53,7 @@ export default async function BattlegroundStructurePage({
         </Link>
       </div>
       <BattlegroundNav slug={slug} current="Lobbies" />
+      {deletedMatch === "1" ? <FlashNotice title="Match deleted" message="That match and its results were removed." clear={["deletedMatch"]} search="deletedMatch=1" /> : null}
       {error && errors[error] ? <AdminNote>{errors[error]}</AdminNote> : null}
       {!board.ready ? (
         <section className="card">

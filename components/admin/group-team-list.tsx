@@ -32,8 +32,6 @@ export function GroupTeamList({
   names,
   returnTo,
   error,
-  assigned,
-  removed,
 }: {
   slug: string;
   verified: { id: string; name: string }[];
@@ -66,8 +64,6 @@ export function GroupTeamList({
     <section className="card mt-4">
       <h2 className="text-lg font-semibold text-white">Teams</h2>
       <p className="mt-1 mb-3 text-xs text-zinc-500">Open teams can join the group you pick. Click a team to remove it or move it to another group.</p>
-      {assigned ? <p className="mb-3 text-sm text-emerald-300">The group is saved.</p> : null}
-      {removed ? <p className="mb-3 text-sm text-emerald-300">That team was removed from the group and is still registered.</p> : null}
       {error && errors[error] ? <AdminNote>{errors[error]}</AdminNote> : null}
 
       <div className={`grid gap-3 ${groups.length > 1 ? "sm:grid-cols-2" : ""}`}>

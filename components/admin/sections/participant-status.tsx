@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setParticipantStatusAction } from "@/app/admin/tournaments/section-actions";
+import { useNotice } from "@/components/notice-popup";
 import { teamStatuses } from "@/lib/tournaments/sections";
 import type { TeamStatus } from "@/lib/types";
 
@@ -13,6 +14,7 @@ const copy: Record<TeamStatus, string> = {
 };
 
 export function ParticipantStatus({ slug, teamId, name, status }: { slug: string; teamId: string; name: string; status: TeamStatus }) {
+  const { showSuccess } = useNotice();
   const [value, setValue] = useState(status);
   const [pending, startTransition] = useTransition();
 
@@ -25,7 +27,10 @@ export function ParticipantStatus({ slug, teamId, name, status }: { slug: string
       onChange={(event) => {
         const next = event.target.value as TeamStatus;
         setValue(next);
-        startTransition(() => setParticipantStatusAction(slug, teamId, next));
+        startTransition(async () => {
+          await setParticipantStatusAction(slug, teamId, next);
+          showSuccess(`${name} is now ${copy[next]}.`, "Status updated");
+        });
       }}
     >
       {teamStatuses.map((item) => (

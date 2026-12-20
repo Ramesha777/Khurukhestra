@@ -38,6 +38,7 @@ export function TournamentDetailSkeleton() {
       <p className="sr-only">Loading tournament</p>
       <SkeletonBlock className="h-72 rounded-none sm:h-96" />
       <div className="mx-auto -mt-16 w-full max-w-6xl space-y-4 px-4">
+        <SkeletonBlock className="h-12 w-48" />
         <SkeletonBlock className="h-6 w-28" />
         <SkeletonBlock className="h-12 w-2/3" />
         <div className="flex gap-3 pt-4">

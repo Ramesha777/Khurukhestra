@@ -1,5 +1,5 @@
 import { getGame } from "@/lib/data/games";
-import type { GameId, Tournament } from "@/lib/types";
+import type { Tournament } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const sizes = {
@@ -13,7 +13,7 @@ export function GameMark({
   size = "md",
   className,
 }: {
-  game: GameId;
+  game: string;
   size?: keyof typeof sizes;
   className?: string;
 }) {

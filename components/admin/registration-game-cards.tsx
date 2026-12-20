@@ -26,7 +26,7 @@ export function RegistrationGameCards({ cards }: { cards: RegistrationGameCard[]
   return (
     <div className="game-reg-grid">
       {cards.map((card) => (
-        <PendingLink key={card.id} href={`/admin/registrations?game=${card.id}`} className="card game-reg-card">
+        <PendingLink key={card.id} href={`/admin/registrations?game=${encodeURIComponent(card.id)}`} className="card game-reg-card">
           <div
             className="game-reg-art"
             style={{ background: card.accent }}

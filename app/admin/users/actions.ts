@@ -22,7 +22,7 @@ export async function addAdminUserAction(_state: AddAdminState, formData: FormDa
   }
   revalidatePath("/admin/users");
   revalidatePath("/admin");
-  return { error: "", message: "Access added. They can sign in with that verified Google account." };
+  redirect("/admin/users?added=1");
 }
 
 export async function updateAdminUserAction(formData: FormData): Promise<void> {
@@ -30,11 +30,12 @@ export async function updateAdminUserAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const role = String(formData.get("role") ?? "") as AdminRole;
   const active = formData.get("active") === "on";
-  if (!id || (role !== "admin" && role !== "super_admin" && role !== "helper")) redirect("/admin/users?error=invalid");
+  if (!id || (role !== "admin" && role !== "super_admin")) redirect("/admin/users?error=invalid");
 
   const supabase = createSupabase();
   const { data: target, error: loadError } = await supabase.from("admin_users").select("id, email, role, active").eq("id", id).maybeSingle();
   if (loadError || !target) redirect("/admin/users?error=missing");
+  if (target.role === "helper") redirect("/admin/users?error=helper");
   if (bootstrapAdminEmails().has(String(target.email).toLowerCase()) && (role !== "super_admin" || !active)) {
     redirect("/admin/users?error=bootstrap");
   }
@@ -52,4 +53,36 @@ export async function updateAdminUserAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/users");
   revalidatePath("/admin");
   redirect("/admin/users?saved=1");
+}
+
+export async function removeAdminAccessAction(formData: FormData): Promise<void> {
+  const current = await requireSuperAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) redirect("/admin/users?error=missing");
+  if (id === current.id) redirect("/admin/users?error=self");
+
+  const supabase = createSupabase();
+  const { data: target, error: loadError } = await supabase.from("admin_users").select("id, email, role, active").eq("id", id).maybeSingle();
+  if (loadError || !target) redirect("/admin/users?error=missing");
+  if (target.role === "helper") redirect("/admin/users?error=helper");
+  if (bootstrapAdminEmails().has(String(target.email).toLowerCase())) redirect("/admin/users?error=bootstrap");
+  if (target.role === "super_admin" && target.active) {
+    const { count, error } = await supabase.from("admin_users").select("id", { count: "exact", head: true }).eq("role", "super_admin").eq("active", true);
+    if (error || (count ?? 0) <= 1) redirect("/admin/users?error=last-superadmin");
+  }
+
+  const cleared = await supabase.from("tournaments").update({ owner_id: null }).eq("owner_id", id);
+  if (cleared.error && cleared.error.code !== "42703" && !/column .* does not exist/i.test(cleared.error.message ?? "")) {
+    console.error(cleared.error);
+    redirect("/admin/users?error=save");
+  }
+  const { error } = await supabase.from("admin_users").delete().eq("id", id);
+  if (error) {
+    console.error(error);
+    redirect("/admin/users?error=save");
+  }
+  revalidatePath("/admin/users");
+  revalidatePath("/admin");
+  revalidatePath("/admin/tournaments");
+  redirect("/admin/users?removed=1");
 }

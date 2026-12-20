@@ -8,12 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { games } from "@/lib/data/games";
+import { games, getGame } from "@/lib/data/games";
 import { statusOrder } from "@/lib/data/content";
 import { formatNpr } from "@/lib/format";
 import { formatFilterLabel, formatOptions, matchesFormatFilter, statusLabel } from "@/lib/labels";
 import { fieldClass } from "@/lib/styles";
-import type { GameId, Tournament, TournamentFormat, TournamentStatus } from "@/lib/types";
+import type { Tournament, TournamentFormat, TournamentStatus } from "@/lib/types";
 
 const prizeMax = 1000000;
 
@@ -25,9 +25,20 @@ export function TournamentExplorer({
   initialGame?: string;
 }) {
   const [query, setQuery] = useState("");
-  const [game, setGame] = useState<GameId | "all">(
-    games.some((item) => item.id === initialGame) ? (initialGame as GameId) : "all",
-  );
+  const [game, setGame] = useState(() => {
+    if (!initialGame || initialGame === "all") return "all";
+    const resolved = getGame(initialGame).id;
+    if (games.some((item) => item.id === resolved)) return resolved;
+    if (tournaments.some((tournament) => getGame(tournament.game).id === resolved)) return resolved;
+    return "all";
+  });
+  const gameChoices = useMemo(() => {
+    const extras = tournaments
+      .map((tournament) => getGame(tournament.game))
+      .filter((item) => !games.some((known) => known.id === item.id));
+    const unique = [...games, ...extras].filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index);
+    return unique;
+  }, [tournaments]);
   const [format, setFormat] = useState<TournamentFormat | "all">("all");
   const [status, setStatus] = useState<TournamentStatus | "all">("all");
   const [range, setRange] = useState([0, prizeMax]);
@@ -37,10 +48,10 @@ export function TournamentExplorer({
     const needle = query.trim().toLowerCase();
     return tournaments
       .filter((tournament) => {
-        const gameName = games.find((item) => item.id === tournament.game)?.name ?? "";
+        const gameName = getGame(tournament.game).name;
         const haystack = `${tournament.title} ${tournament.organizer} ${gameName}`.toLowerCase();
         if (needle && !haystack.includes(needle)) return false;
-        if (game !== "all" && tournament.game !== game) return false;
+        if (game !== "all" && tournament.game !== game && getGame(tournament.game).id !== game) return false;
         if (!matchesFormatFilter(format, tournament.format)) return false;
         if (status !== "all" && tournament.status !== status) return false;
         if (tournament.prizePool < range[0] || tournament.prizePool > range[1]) return false;
@@ -58,7 +69,7 @@ export function TournamentExplorer({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-zinc-400">
-          {results.length} tournament{results.length === 1 ? "" : "s"}
+          {results.length} {results.length === 1 ? "tournament" : "tournaments"}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {filtersActive ? (
@@ -106,13 +117,13 @@ export function TournamentExplorer({
         </div>
         <div className="space-y-2">
           <Label htmlFor="game-filter">Game type</Label>
-          <Select value={game} onValueChange={(value) => setGame(value as GameId | "all")}>
+            <Select value={game} onValueChange={setGame}>
             <SelectTrigger id="game-filter" className={`${fieldClass} w-full`}>
               <SelectValue placeholder="All games" />
             </SelectTrigger>
             <SelectContent position="popper">
               <SelectItem value="all">All games</SelectItem>
-              {games.map((item) => (
+              {gameChoices.map((item) => (
                 <SelectItem key={item.id} value={item.id}>
                   {item.name}
                 </SelectItem>
@@ -180,8 +191,12 @@ export function TournamentExplorer({
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-white/15 px-6 py-16 text-center">
-          <p className="font-heading text-2xl text-white">No tournaments match those filters.</p>
-          <p className="mt-2 text-sm text-zinc-400">Widen the prize range or clear a game filter.</p>
+          <p className="font-heading text-2xl text-white">
+            {tournaments.length ? "No tournaments match those filters." : "No tournaments yet."}
+          </p>
+          <p className="mt-2 text-sm text-zinc-400">
+            {tournaments.length ? "Widen the prize range or clear a game filter." : "New events will appear here once they are published."}
+          </p>
         </div>
       )}
     </div>

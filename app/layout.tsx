@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Outfit } from "next/font/google";
 import { SiteFrame } from "@/components/layout/site-frame";
+import { NoticeProvider } from "@/components/notice-popup";
 import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/lib/site";
 import { readSiteCms } from "@/lib/site-cms";
@@ -65,8 +66,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         >
           Skip to content
         </a>
-        <SiteFrame contact={contact}>{children}</SiteFrame>
-        <Toaster />
+        <NoticeProvider>
+          <SiteFrame contact={contact}>{children}</SiteFrame>
+          <Toaster />
+        </NoticeProvider>
       </body>
     </html>
   );

@@ -60,9 +60,6 @@ export function SiteHeader() {
 
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <Button className={ctaClass} asChild>
-            <Link href="/admin">Admin</Link>
-          </Button>
-          <Button variant="outline" className={`${ctaClass} border-white/20 bg-transparent text-white hover:bg-white/10`} asChild>
             <Link href="/login">Login</Link>
           </Button>
         </div>
@@ -93,9 +90,6 @@ export function SiteHeader() {
             </nav>
             <div className="mt-auto flex flex-col gap-2 p-4">
               <Button className={ctaClass} asChild>
-                <Link href="/admin">Admin</Link>
-              </Button>
-              <Button variant="outline" className={ctaClass} asChild>
                 <Link href="/login">Login</Link>
               </Button>
             </div>

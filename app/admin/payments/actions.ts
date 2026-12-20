@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { setRegistrationStatusAction } from "@/app/admin/tournaments/section-actions";
 import { createSupabase } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -29,7 +30,7 @@ export async function savePaymentSettingsAction(
   const supabase = createSupabase();
   const missing = (code?: string, message?: string) => code === "PGRST205" || code === "42P01" || /could not find the table|schema cache/i.test(message ?? "");
   if (!organizerId) {
-    if (admin.role !== "super_admin" && await ownersColumnReady()) return { error: "Choose the organiser whose payment details you are saving.", message: "" };
+    if (admin.role === "super_admin" || await ownersColumnReady()) return { error: "Choose the organiser whose payment details you are saving.", message: "" };
     const { error } = await supabase.from("payment_settings").upsert({
       id: true,
       methods: parsed.data,
@@ -58,7 +59,10 @@ export async function savePaymentSettingsAction(
   revalidatePath("/admin/payments");
   revalidatePath("/tournaments", "page");
   revalidatePath("/tournaments/[slug]", "page");
-  return { error: "", message: "Payment details saved." };
+  const next = new URLSearchParams();
+  if (organizerId) next.set("organizer", organizerId);
+  next.set("saved", "1");
+  redirect(`/admin/payments?${next.toString()}`);
 }
 
 export async function reviewRegistrationFeeAction(registrationId: string, decision: "accepted" | "rejected") {

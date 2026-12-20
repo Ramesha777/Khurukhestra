@@ -68,3 +68,28 @@ export async function deleteBanner(key: string) {
   const { bucket, client } = r2Config();
   await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
+
+export function r2KeyFromUrl(url: string) {
+  const value = url.trim();
+  if (!value) return "";
+  try {
+    const { publicBaseUrl } = r2Config();
+    if (!value.startsWith(`${publicBaseUrl}/`)) return "";
+    const key = decodeURIComponent(value.slice(publicBaseUrl.length + 1).split(/[?#]/)[0] ?? "");
+    if (!/^(tournaments|registrations)\/[A-Za-z0-9._-]+$/.test(key)) return "";
+    return key;
+  } catch {
+    return "";
+  }
+}
+
+export async function deleteR2Keys(keys: string[]) {
+  const unique = [...new Set(keys.filter(Boolean))];
+  await Promise.all(unique.map(async (key) => {
+    try {
+      await deleteBanner(key);
+    } catch (error) {
+      console.error(error);
+    }
+  }));
+}

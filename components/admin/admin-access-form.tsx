@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { addAdminUserAction, type AddAdminState } from "@/app/admin/users/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ export function AdminAccessForm() {
         </select>
       </Field>
       <Button type="submit" disabled={pending}>{pending ? "Adding…" : "Add account"}</Button>
-      {state.message ? <p className="text-sm text-emerald-300 sm:col-span-3" role="status">{state.message}</p> : null}
+      <SuccessNotice active={Boolean(state.message) && !pending} title="Account added" message={state.message} />
     </form>
   );
 }

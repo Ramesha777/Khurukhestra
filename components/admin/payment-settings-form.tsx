@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/forms/field";
 import { savePaymentSettingsAction, type PaymentSettingsActionState } from "@/app/admin/payments/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 import { fieldClass } from "@/lib/styles";
 import { paymentMethodIds, paymentMethodLabels, type PaymentMethod, type PaymentMethodId } from "@/lib/payment-settings";
 
@@ -48,7 +49,7 @@ export function PaymentSettingsForm({ methods: initialMethods, organizerId = "" 
       <input type="hidden" name="methods" value={JSON.stringify(methods)} />
       <input type="hidden" name="organizerId" value={organizerId} />
       {state.error ? <p className="rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-200" role="alert">{state.error}</p> : null}
-      {state.message ? <p className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm text-emerald-200" role="status">{state.message}</p> : null}
+      <SuccessNotice active={Boolean(state.message) && !pending} title="Payment details saved" message={state.message} />
       {uploadError ? <p className="text-sm text-red-300" role="alert">{uploadError}</p> : null}
       <div className="grid gap-4 xl:grid-cols-2">
         {paymentMethodIds.map((id) => {

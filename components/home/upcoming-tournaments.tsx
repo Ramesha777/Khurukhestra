@@ -23,11 +23,17 @@ export async function UpcomingTournaments() {
             description="Prize, slots, and the deadline sit on the card."
           />
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {events.map((tournament) => (
-            <TournamentCard key={tournament.slug} tournament={tournament} />
-          ))}
-        </div>
+        {events.length ? (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {events.map((tournament) => (
+              <TournamentCard key={tournament.slug} tournament={tournament} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-8 rounded-2xl border border-dashed border-white/15 px-6 py-12 text-center text-sm text-zinc-400">
+            No tournaments are open for registration yet.
+          </p>
+        )}
         <div className="mt-8 flex justify-center">
           <Button asChild size="lg" className="h-11 gap-2 rounded-lg px-5 font-semibold">
             <Link href="/tournaments">

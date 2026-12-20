@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Search } from "lucide-react";
 import { setRegistrationStatusAction } from "@/app/admin/tournaments/section-actions";
+import { useNotice } from "@/components/notice-popup";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { RegistrationRecord } from "@/lib/admin/registrations";
 import { paymentMethodLabels } from "@/lib/payment-settings";
@@ -60,6 +61,7 @@ function StatusSelect({
   row: RegistrationRecord;
   onSaved: (status: TeamStatus, approved: boolean) => void;
 }) {
+  const { showSuccess } = useNotice();
   const [value, setValue] = useState(row.teamStatus);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -89,6 +91,7 @@ function StatusSelect({
               return;
             }
             onSaved(next, next === "pending" ? row.approved : true);
+            showSuccess(`${row.teamName} is now ${teamStatusLabel[next]}.`, "Status updated");
           });
         }}
       >

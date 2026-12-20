@@ -1,6 +1,5 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import { cache } from "react";
-import { tournaments as seedTournaments } from "@/lib/data/tournaments";
 import { createSupabase } from "@/lib/supabase/server";
 import { withRegistrationStatus } from "@/lib/tournaments/status";
 import type { Tournament } from "@/lib/types";
@@ -74,17 +73,9 @@ const ensureCatalog = cache(async function ensureCatalog() {
   const current = await readRows();
   if (!current.ready || current.rows.some((row) => row.slug === markerSlug)) return current;
 
-  const existing = new Set(current.rows.map((row) => row.slug));
-  const missing = seedTournaments.filter((tournament) => !existing.has(tournament.slug));
   const { error } = await createSupabase()
     .from("tournaments")
-    .upsert(
-      [
-        ...missing.map((tournament) => ({ slug: tournament.slug, payload: tournament })),
-        { slug: markerSlug, payload: { seeded: true } },
-      ],
-      { onConflict: "slug", ignoreDuplicates: true },
-    );
+    .upsert({ slug: markerSlug, payload: { seeded: true } }, { onConflict: "slug", ignoreDuplicates: true });
   if (error) throw new Error(error.message);
   revalidateTag("tournaments");
   return readRowsUncached();
@@ -121,17 +112,17 @@ export const tournamentsReady = cache(() =>
 
 export const listTournaments = cache(async function listTournaments() {
   const current = await ensureCatalog();
-  if (!current.ready) return seedTournaments.map((tournament) => withRegistrationStatus(tournament));
+  if (!current.ready) return [];
   return visibleTournaments(current.rows);
 });
 
 export const findTournament = cache(async function findTournament(slug: string) {
   const row = await readOne(slug);
-  if (!row.ready) return seedTournaments.filter((tournament) => tournament.slug === slug).map((tournament) => withRegistrationStatus(tournament))[0];
+  if (!row.ready) return undefined;
   const found = asTournament(row.payload);
   if (found) return withRegistrationStatus(attachOwner(found, row.ownerId));
   const current = await ensureCatalog();
-  if (!current.ready) return seedTournaments.filter((tournament) => tournament.slug === slug).map((tournament) => withRegistrationStatus(tournament))[0];
+  if (!current.ready) return undefined;
   return visibleTournaments(current.rows).find((tournament) => tournament.slug === slug);
 });
 

@@ -1,14 +1,14 @@
-import { games } from "@/lib/data/games";
+import { getGame, resolveTournamentGame } from "@/lib/data/games";
 import { buildRules } from "@/lib/data/rules";
 import { site } from "@/lib/site";
 import { ensureBracket } from "@/lib/tournaments/bracket";
 import { statusFromDates } from "@/lib/tournaments/status";
-import type { GameId, ResultsFormat, Tournament, TournamentFormat, TournamentSponsor, TournamentStatus, TournamentTeamType } from "@/lib/types";
+import type { ResultsFormat, Tournament, TournamentFormat, TournamentSponsor, TournamentStatus, TournamentTeamType } from "@/lib/types";
 
 export type TournamentFields = {
   slug: string;
   title: string;
-  game: GameId;
+  game: string;
   format: TournamentFormat;
   status: TournamentStatus;
   organizer: string;
@@ -79,7 +79,8 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   const errors: Record<string, string> = {};
   const title = text(formData, "title");
   const slug = existingSlug || slugify(text(formData, "slug") || title);
-  const game = text(formData, "game") as GameId;
+  const gameName = text(formData, "game");
+  const game = resolveTournamentGame(gameName);
   const format = text(formData, "format") as TournamentFormat;
   const organizer = text(formData, "organizer");
   const region = text(formData, "region");
@@ -90,11 +91,13 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   const bannerUrl = text(formData, "bannerUrl");
   const sponsorNames = formData.getAll("sponsorName").map((value) => typeof value === "string" ? value.trim() : "");
   const sponsorLogoUrls = formData.getAll("sponsorLogoUrl").map((value) => typeof value === "string" ? value.trim() : "");
-  const sponsorCount = Math.max(sponsorNames.length, sponsorLogoUrls.length);
+  const sponsorWebsiteUrls = formData.getAll("sponsorWebsiteUrl").map((value) => typeof value === "string" ? value.trim() : "");
+  const sponsorCount = Math.max(sponsorNames.length, sponsorLogoUrls.length, sponsorWebsiteUrls.length);
   const sponsors = Array.from({ length: sponsorCount }, (_, index) => ({
     name: sponsorNames[index] ?? "",
     logoUrl: sponsorLogoUrls[index] ?? "",
-  })).filter((sponsor) => sponsor.name || sponsor.logoUrl);
+    websiteUrl: sponsorWebsiteUrls[index] ?? "",
+  })).filter((sponsor) => sponsor.name || sponsor.logoUrl || sponsor.websiteUrl);
   const prizePool = Number(text(formData, "prizePool"));
   const registrationFee = Number(text(formData, "registrationFee"));
   const teamLimit = Number(text(formData, "teamLimit"));
@@ -108,7 +111,8 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
 
   if (title.length < 3) errors.title = "Title must be at least 3 characters.";
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.slug = "Use a short lowercase slug, like kathmandu-royale.";
-  if (!games.some((item) => item.id === game)) errors.game = "Choose a game.";
+  if (gameName.length < 2) errors.game = "Enter the game name.";
+  else if (gameName.length > 60) errors.game = "Game name must be 60 characters or fewer.";
   if (!formats.has(format)) errors.format = "Choose a format.";
   if (!teamTypes.has(teamType)) errors.teamType = "Choose a tournament type.";
   if (teamType === "squad" && (!Number.isInteger(teamSize) || teamSize < 3 || teamSize > 8)) {
@@ -123,9 +127,10 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
   if (bannerUrl && !isImageLink(bannerUrl)) errors.bannerUrl = "Paste a link that starts with https://.";
   if (sponsors.length > 20) errors.sponsors = "Add no more than 20 sponsors.";
   for (const sponsor of sponsors) {
-    if (!sponsor.name) errors.sponsors = "Add a name for each sponsor logo.";
+    if (!sponsor.name) errors.sponsors = "Add a name for each sponsor.";
     else if (sponsor.name.length > 80) errors.sponsors = "Sponsor names must be 80 characters or fewer.";
     if (sponsor.logoUrl && !isImageLink(sponsor.logoUrl)) errors.sponsors = "Sponsor logos need a valid image URL.";
+    if (sponsor.websiteUrl && !isImageLink(sponsor.websiteUrl)) errors.sponsors = "Sponsor links need a valid URL that starts with https://.";
   }
   if (!Number.isFinite(prizePool) || prizePool < 0) errors.prizePool = "Prize pool must be zero or more.";
   if (!Number.isFinite(registrationFee) || registrationFee < 0) errors.registrationFee = "Fee must be zero or more.";
@@ -182,7 +187,7 @@ export function readTournamentFields(formData: FormData, existingSlug?: string) 
 }
 
 export function tournamentFromFields(fields: TournamentFields, existing?: Tournament): Tournament {
-  const game = games.find((item) => item.id === fields.game);
+  const game = getGame(fields.game);
   const formatChanged = !existing || existing.game !== fields.game || existing.format !== fields.format;
 
   return {

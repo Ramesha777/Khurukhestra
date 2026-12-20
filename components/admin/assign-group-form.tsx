@@ -29,7 +29,6 @@ export function AssignGroupForm({
   groups,
   returnTo,
   error,
-  assigned,
 }: {
   slug: string;
   verified: { id: string; name: string }[];
@@ -48,7 +47,6 @@ export function AssignGroupForm({
     <section className="card mt-4">
       <h2 className="text-lg font-semibold text-white">Assign teams to a group</h2>
       <p className="mt-1 mb-3 text-xs text-zinc-500">Choose at least two confirmed or checked-in teams.</p>
-      {assigned ? <p className="mb-4 text-sm text-emerald-300">The selected teams are in the group.</p> : null}
       {error && errors[error] ? <AdminNote>{errors[error]}</AdminNote> : null}
       <form action={assignTeamsToGroup} className="space-y-4">
         <input type="hidden" name="tournamentId" value={slug} />

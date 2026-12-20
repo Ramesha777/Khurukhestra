@@ -4,14 +4,14 @@ import { AdminShell } from "@/components/admin-shell";
 import { formatNpr } from "@/lib/format";
 import { listAdminUsers } from "@/lib/admin-users";
 import { listRegistrations } from "@/lib/admin/registrations";
-import { listTournaments } from "@/lib/tournaments/store";
+import { listManagedTournaments } from "@/lib/organizers";
 import { paymentMethodLabels } from "@/lib/payment-settings";
 import type { AdminIdentity } from "@/lib/admin-auth";
 
 export async function SuperAdminDashboard({ admin }: { admin: AdminIdentity }) {
-  const [registrations, tournaments, admins] = await Promise.all([
-    listRegistrations({ includeProofs: false }),
-    listTournaments(),
+  const tournaments = await listManagedTournaments(admin);
+  const [registrations, admins] = await Promise.all([
+    listRegistrations({ includeProofs: false, slugs: tournaments.map((event) => event.slug) }),
     listAdminUsers(),
   ]);
   const eventBySlug = new Map(tournaments.map((tournament) => [tournament.slug, tournament]));
@@ -56,7 +56,7 @@ export async function SuperAdminDashboard({ admin }: { admin: AdminIdentity }) {
         <div>
           <div className="eyebrow">Super Admin overview</div>
           <h1>Platform dashboard</h1>
-          <p>Welcome, {admin.displayName || admin.email}. Review access, tournaments, and registration fee activity.</p>
+          <p>Welcome, {admin.displayName || admin.email}. Review access, plus the tournaments and registrations you created.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/cms" className="btn"><FileText size={14} /> CMS</Link>
@@ -129,7 +129,7 @@ export async function SuperAdminDashboard({ admin }: { admin: AdminIdentity }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">Latest registrations</h2>
-            <p className="mt-1 text-xs text-zinc-500">{registrations.length} entries across the platform</p>
+            <p className="mt-1 text-xs text-zinc-500">{registrations.length} entries for tournaments you created</p>
           </div>
           <Link href="/admin/registrations" className="text-xs text-red-300 hover:text-white">Open registration desk <ArrowUpRight size={13} className="inline" /></Link>
         </div>

@@ -1,7 +1,6 @@
 import { PendingLink } from "@/components/pending-link";
 import { CalendarDays, ChevronRight, Gamepad2, Users } from "lucide-react";
 import { getGame } from "@/lib/data/games";
-import type { GameId } from "@/lib/types";
 
 export function TournamentRow({
   slug,
@@ -19,7 +18,7 @@ export function TournamentRow({
   title: string;
   note: string;
   game: string;
-  gameId: GameId;
+  gameId: string;
   bannerUrl?: string;
   status: string;
   starts: string;

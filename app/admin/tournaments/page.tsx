@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin-shell";
+import { FlashNotice } from "@/components/notice-popup";
 import { TournamentRow } from "@/components/admin/tournament-row";
 import { getGame } from "@/lib/data/games";
 import { statusLabel } from "@/lib/labels";
@@ -11,7 +12,7 @@ import { ownersColumnReady, tournamentsReady } from "@/lib/tournaments/store";
 
 const setupSql = readFileSync(join(process.cwd(), "supabase/migrations/20261204100000_core.sql"), "utf8");
 
-export default async function AdminTournamentsPage() {
+export default async function AdminTournamentsPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const ready = await tournamentsReady();
   if (!ready) {
     return (
@@ -31,10 +32,11 @@ export default async function AdminTournamentsPage() {
   }
 
   const admin = await requireAdmin();
-  const [tournaments, ownersReady] = await Promise.all([listManagedTournaments(admin), ownersColumnReady()]);
+  const [{ deleted }, tournaments, ownersReady] = await Promise.all([searchParams, listManagedTournaments(admin), ownersColumnReady()]);
 
   return (
     <AdminShell active="Tournaments">
+      {deleted === "1" ? <FlashNotice title="Tournament deleted" message="It is no longer on the public site, and its uploaded pictures were removed from storage." clear={["deleted"]} search="deleted=1" /> : null}
       <div className="admin-heading">
         <div>
           <div className="eyebrow">Organizer tools</div>

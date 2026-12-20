@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useNotice } from "@/components/notice-popup";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,6 +60,7 @@ export function RegisterDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { showSuccess } = useNotice();
   const teamType = tournament.teamType ?? "squad";
   const teamSize = rosterSize(teamType, tournament.teamSize);
   const [values, setValues] = useState(() => emptyValues(teamSize, paymentMethods[0]?.id ?? ""));
@@ -140,7 +142,7 @@ export function RegisterDialog({
         return;
       }
       setDone(true);
-      toast.success("Registration received. The desk will confirm the fee.");
+      showSuccess("Registration received. The desk will confirm the fee.", "Registration received");
     } catch {
       toast.error("The desk could not be reached. Try again in a moment.");
     } finally {

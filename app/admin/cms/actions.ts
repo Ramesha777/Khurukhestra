@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { contactDial } from "@/lib/tournaments/form";
 import { requireSuperAdmin } from "@/lib/admin-auth";
 import { saveSiteCms, type SiteCms } from "@/lib/site-cms";
@@ -64,5 +65,5 @@ export async function saveSiteCmsAction(_state: SiteCmsState, formData: FormData
   } catch {
     return { error: "The contact details could not be saved.", message: "" };
   }
-  return { error: "", message: "The public contact details and social links are updated." };
+  redirect("/admin/cms?saved=1");
 }

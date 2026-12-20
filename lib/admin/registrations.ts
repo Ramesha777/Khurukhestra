@@ -1,4 +1,4 @@
-import { games } from "@/lib/data/games";
+import { getGame } from "@/lib/data/games";
 import { createSupabase } from "@/lib/supabase/server";
 import { registrationMembers } from "@/lib/forms";
 import { paymentMethodIds, type PaymentMethodId } from "@/lib/payment-settings";
@@ -63,14 +63,14 @@ const submitted = new Intl.DateTimeFormat("en-GB", {
 });
 
 export async function listRegistrations(options: { includeProofs?: boolean; slugs?: string[] } = {}): Promise<RegistrationRecord[]> {
+  if (options.slugs && options.slugs.length === 0) return [];
   const supabase = createSupabase();
-  const { data, error } = await supabase
-    .from("registrations")
-    .select("*")
-    .order("created_at", { ascending: false });
+  let query = supabase.from("registrations").select("*").order("created_at", { ascending: false });
+  if (options.slugs) query = query.in("tournament_slug", options.slugs);
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
 
-  const rows = (data ?? []).filter((row) => !options.slugs || options.slugs.includes(String(row.tournament_slug)));
+  const rows = data ?? [];
   const proofKeys = rows.flatMap((row) => typeof row.payment_screenshot_key === "string" ? [row.payment_screenshot_key] : []);
   const signed = options.includeProofs !== false && proofKeys.length
     ? await supabase.storage.from("registration-proofs").createSignedUrls(proofKeys, 3600)
@@ -80,7 +80,7 @@ export async function listRegistrations(options: { includeProofs?: boolean; slug
 
   return rows.map((row) => {
     const tournament = events.get(row.tournament_slug);
-    const game = games.find((item) => item.id === tournament?.game);
+    const game = getGame(tournament?.game ?? "");
     const team = tournament?.teams.find((item) => item.id === `reg-${row.id}`);
     return {
       id: row.id,
@@ -94,8 +94,8 @@ export async function listRegistrations(options: { includeProofs?: boolean; slug
       registrationDeadline: tournament?.registrationDeadline ?? "",
       registrationStatus: tournament?.status ?? "registration-closed",
       approved: Boolean(team),
-      game: game?.id ?? "other",
-      gameName: game?.name ?? "Other",
+      game: tournament?.game ? game.id : "other",
+      gameName: tournament?.game ? game.name : "Other",
       submitted: submitted.format(new Date(row.created_at)),
       teamStatus: team?.status ?? "pending",
       transactionId: "transaction_id" in row && typeof row.transaction_id === "string" ? row.transaction_id : "",
@@ -154,12 +154,12 @@ export function registrationGameCards(rows: RegistrationRecord[]): RegistrationG
       }
       continue;
     }
-    const game = games.find((item) => item.id === row.game);
+    const game = getGame(row.game);
     cards.set(row.game, {
       id: row.game,
-      name: game?.name ?? row.gameName,
-      short: game?.short ?? "REG",
-      accent: game?.accent ?? "#dc2626",
+      name: row.gameName || game.name,
+      short: game.short,
+      accent: game.accent,
       count: 1,
       bannerUrl: row.bannerUrl,
       tournaments: [{ title: row.tournament, deadline: row.registrationDeadline, status: row.registrationStatus }],

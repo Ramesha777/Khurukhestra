@@ -64,6 +64,29 @@ export const gameMap = Object.fromEntries(games.map((game) => [game.id, game])) 
   Game
 >;
 
-export function getGame(id: GameId) {
-  return gameMap[id];
+function customGame(name: string): Game {
+  const label = name.trim() || "Game";
+  const short = label.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || "GAME";
+  return {
+    id: label,
+    name: label,
+    short,
+    genre: "Tournament",
+    blurb: "",
+    accent: "#dc2626",
+  };
+}
+
+export function findCatalogGame(value: string) {
+  const needle = value.trim().toLowerCase();
+  if (!needle) return undefined;
+  return games.find((game) => game.id === needle || game.name.toLowerCase() === needle);
+}
+
+export function resolveTournamentGame(value: string) {
+  return findCatalogGame(value)?.id ?? value.trim();
+}
+
+export function getGame(id: string) {
+  return findCatalogGame(id) ?? customGame(id);
 }

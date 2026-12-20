@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import type { ReactNode } from "react";
 import { saveSectionAction, type SectionState } from "@/app/admin/tournaments/section-actions";
+import { SuccessNotice } from "@/components/notice-popup";
 import { Button } from "@/components/ui/button";
 
 export const selectClass = "h-11 w-full rounded-md border border-white/15 bg-white/[0.03] px-3 text-sm text-white";
@@ -58,7 +59,7 @@ export function SaveBar({
           {error}
         </p>
       ) : null}
-      {saved ? <p className="text-sm text-emerald-300">Saved. The public page now shows this.</p> : null}
+      <SuccessNotice active={saved} title="Saved" message="The public page now shows this." />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { PublicBoard } from "@/components/battleground/public-board";
 import { WorldCupBracket } from "@/components/tournaments/world-cup-bracket";
 import { buildBracket } from "@/lib/tournaments/bracket";
 import type { BattlegroundBoard } from "@/lib/battleground/types";
-import { clubName, getClub } from "@/lib/data/teams";
 import { isBattlegroundFormat } from "@/lib/labels";
 import { teamLogoMap } from "@/lib/tournaments/logos";
 import type { Tournament } from "@/lib/types";
@@ -169,11 +168,11 @@ function BracketResults({ tournament }: { tournament: Tournament }) {
 }
 
 function placedName(tournament: Tournament, teamId: string) {
-  return tournament.teams.find((team) => team.id === teamId)?.name ?? clubName(teamId);
+  return tournament.teams.find((team) => team.id === teamId)?.name ?? teamId;
 }
 
 function placedCaptain(tournament: Tournament, teamId: string) {
-  return tournament.teams.find((team) => team.id === teamId)?.captain ?? getClub(teamId)?.captain ?? "";
+  return tournament.teams.find((team) => team.id === teamId)?.captain ?? "";
 }
 
 function Podium({ tournament }: { tournament: Tournament }) {

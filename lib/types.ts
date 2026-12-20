@@ -27,7 +27,7 @@ export type TournamentStatus =
 export type TeamStatus = "confirmed" | "pending" | "checked-in" | "disqualified";
 
 export interface Game {
-  id: GameId;
+  id: string;
   name: string;
   short: string;
   genre: string;
@@ -134,6 +134,7 @@ export interface UpdateItem {
 export interface TournamentSponsor {
   name: string;
   logoUrl: string;
+  websiteUrl?: string;
 }
 
 export interface RuleBook {
@@ -148,7 +149,7 @@ export interface RuleBook {
 export interface Tournament {
   slug: string;
   title: string;
-  game: GameId;
+  game: string;
   format: TournamentFormat;
   formatLabel: string;
   resultsFormat?: ResultsFormat;

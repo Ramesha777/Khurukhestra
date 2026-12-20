@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { deleteMatchAction } from "@/app/admin/battleground/actions";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { MatchResultForm } from "@/components/battleground/match-result-form";
@@ -32,6 +33,7 @@ export function GroupMatchEntry({
     players: PlayerKillView[];
   }[];
 }) {
+  const pathname = usePathname();
   const [matchId, setMatchId] = useState(matches.find((match) => !match.posted)?.id ?? matches[0]?.id ?? "");
   const match = matches.find((item) => item.id === matchId) ?? matches[0];
   if (!match || teams.length < 2) return null;
@@ -56,7 +58,7 @@ export function GroupMatchEntry({
           </button>
         ))}
         <Link className="text-sm text-zinc-400 underline" href={`/admin/tournaments/${tournamentId}/battleground/matches/${match.id}`}>Room and stream</Link>
-        <ConfirmSubmit action={deleteMatchAction} label="Delete" confirm="Delete this match and its results?" fields={{ tournamentId, matchId: match.id }} />
+        <ConfirmSubmit action={deleteMatchAction} label="Delete" title="Delete this match?" confirm="This match and its results will be removed." fields={{ tournamentId, matchId: match.id, returnTo: pathname }} />
       </div>
       <MatchResultForm
         key={match.id}

@@ -6,8 +6,7 @@ import { useEffect, useState } from "react";
 import { ClipboardList, FileText, LayoutDashboard, Menu, ShieldCheck, Trophy, UserPlus, WalletCards, X } from "lucide-react";
 import { useAdminIdentity } from "@/components/admin/admin-role-provider";
 import { Brand } from "@/components/shared/brand";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -35,7 +34,7 @@ export function AdminShell({
   const navigation = admin.role === "helper"
     ? links
     : admin.role === "super_admin"
-      ? [...links, helperLink, { href: "/admin/cms", label: "CMS", icon: FileText }, { href: "/admin/users", label: "Admin access", icon: ShieldCheck }]
+      ? [...links, { href: "/admin/cms", label: "CMS", icon: FileText }, { href: "/admin/users", label: "Admin access", icon: ShieldCheck }]
       : [...links, helperLink];
   const displayName = admin.displayName || admin.email;
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase() || "A";
@@ -108,24 +107,21 @@ export function AdminShell({
             Sign out
           </button>
         </div>
-        <Dialog open={signOutOpen} onOpenChange={setSignOutOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Sign out of the organizer desk?</DialogTitle>
-              <DialogDescription>You will need to sign in with Google again to open the admin pages.</DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button type="button" variant="outline" disabled={signingOut} onClick={() => setSignOutOpen(false)}>
-                Stay signed in
-              </Button>
-              <form action="/api/auth/logout" method="post" onSubmit={() => setSigningOut(true)}>
-                <button type="submit" className="admin-sign-out" disabled={signingOut} aria-busy={signingOut}>
-                  {signingOut ? "Signing out…" : "Sign out"}
-                </button>
-              </form>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+          open={signOutOpen}
+          onOpenChange={setSignOutOpen}
+          title="Sign out of the organizer desk?"
+          description="You will need to sign in with Google again to open the admin pages."
+          cancelLabel="Stay signed in"
+          pending={signingOut}
+          confirm={(
+            <form action="/api/auth/logout" method="post" onSubmit={() => setSigningOut(true)}>
+              <button type="submit" className="admin-sign-out" disabled={signingOut} aria-busy={signingOut}>
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </form>
+          )}
+        />
       </aside>
       <div className="admin-main">{children}</div>
     </div>

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { GoogleSignInButton } from "@/components/login/google-sign-in-button";
 import { Brand } from "@/components/shared/brand";
 import { getCurrentAdmin, hasBootstrapAdmin, isGoogleLoginConfigured } from "@/lib/admin-auth";
@@ -31,6 +33,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-100">For a new setup, configure the initial Super Admin email in the application environment.</p>
         ) : null}
         <GoogleSignInButton disabled={!configured} />
+        <Link
+          href="/"
+          className="mt-3 flex h-12 items-center justify-center gap-2 rounded-lg border border-white/15 text-sm font-semibold text-zinc-200 transition hover:border-white/30 hover:bg-white/5 hover:text-white"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Back to home
+        </Link>
         <p className="mt-5 text-center text-xs text-zinc-500">Only accounts approved by a Super Admin can enter the organizer desk.</p>
       </section>
     </main>

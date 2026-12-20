@@ -7,10 +7,12 @@ import { canDeleteTournament, requireTournamentManager } from "@/lib/organizers"
 import { applyWinner } from "@/lib/tournaments/bracket";
 import { readTournamentFields, tournamentFromFields } from "@/lib/tournaments/form";
 import { findTournament, removeTournament, saveTournament } from "@/lib/tournaments/store";
+import { removeTournamentStorage } from "@/lib/tournaments/storage-cleanup";
 
 export type TournamentFormState = {
   errors: Record<string, string>;
   message: string;
+  createdSlug?: string;
 };
 
 function saveError(error: unknown) {
@@ -52,7 +54,7 @@ export async function createTournamentAction(
   }
 
   refresh(fields.slug);
-  redirect(`/admin/tournaments/${fields.slug}`);
+  return { errors: {}, message: "", createdSlug: fields.slug };
 }
 
 export async function updateTournamentAction(
@@ -73,7 +75,7 @@ export async function updateTournamentAction(
   }
 
   refresh(existing.slug);
-  return { errors: {}, message: "Tournament updated." };
+  redirect(`/admin/tournaments/${existing.slug}?section=overview&updated=1`);
 }
 
 export async function deleteTournamentAction(formData: FormData) {
@@ -89,8 +91,14 @@ export async function deleteTournamentAction(formData: FormData) {
     redirect(`/admin/tournaments/${slug}?error=delete`);
   }
 
+  try {
+    await removeTournamentStorage(slug, tournament);
+  } catch (error) {
+    console.error(error);
+  }
+
   refresh(slug);
-  redirect("/admin/tournaments");
+  redirect("/admin/tournaments?deleted=1");
 }
 
 export async function pickBracketWinner(slug: string, matchId: string, winner: string) {

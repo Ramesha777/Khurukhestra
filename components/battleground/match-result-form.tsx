@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { saveMatchResultsAction, type ActionState } from "@/app/admin/battleground/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 import { placementPoints } from "@/lib/battleground/score";
 import type { Entrant, PlayerKillView, ScoringRule } from "@/lib/battleground/types";
 
@@ -149,7 +150,7 @@ export function MatchResultForm({
       {duplicatePositions.size ? <p className="text-sm text-red-300">Each finishing position can only be used once.</p> : null}
       {pointsPerKill === null || !rules.length ? <p className="text-sm text-red-300">Open the Scoring tab and save placement points before posting this match. <Link className="underline" href={`/admin/tournaments/${tournamentId}/battleground/scoring`}>Scoring</Link></p> : null}
       {state.error ? <p className="text-sm text-red-300">{state.error}</p> : null}
-      {state.ok ? <p className="text-sm text-emerald-300">Match posted. Standings update on the public page.</p> : null}
+      <SuccessNotice active={state.ok && !pending} title="Match posted" message="Standings update on the public page." />
       <button className="btn btn-primary" disabled={pending || pointsPerKill === null || !rules.length || duplicatePositions.size > 0}>
         {pending ? "Saving…" : "Save match"}
       </button>

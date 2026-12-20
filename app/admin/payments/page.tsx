@@ -2,20 +2,27 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin-shell";
 import { FeeReview } from "@/components/admin/fee-review";
 import { PaymentSettingsForm } from "@/components/admin/payment-settings-form";
+import { FlashNotice } from "@/components/notice-popup";
 import { listRegistrations } from "@/lib/admin/registrations";
 import { requireAdmin } from "@/lib/admin-auth";
 import { listManagedTournaments, listOrganizerAccounts, managedOrganizerIds } from "@/lib/organizers";
 import { readPaymentSettings, readTournamentPaymentSettings } from "@/lib/payment-settings-cache";
 import { ownersColumnReady } from "@/lib/tournaments/store";
 
-export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ organizer?: string }> }) {
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ organizer?: string; saved?: string }> }) {
   const admin = await requireAdmin();
   const ownersReady = await ownersColumnReady();
-  const { organizer } = await searchParams;
+  const { organizer, saved } = await searchParams;
+  const flashSearch = new URLSearchParams(Object.entries({ organizer, saved }).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
+  const savedNotice = saved === "1" ? <FlashNotice title="Payment details saved" message="Players now see these payment options during registration." clear={["saved"]} search={flashSearch} /> : null;
   if (!ownersReady) {
-    const [settings, registrations] = await Promise.all([readPaymentSettings(), listRegistrations()]);
+    const [settings, registrations] = await Promise.all([
+      readPaymentSettings(),
+      admin.role === "super_admin" ? Promise.resolve([]) : listRegistrations(),
+    ]);
     return (
       <AdminShell active="Payments">
+        {savedNotice}
         <div className="admin-heading">
           <div>
             <div className="eyebrow">Organizer settings</div>
@@ -23,7 +30,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             <p>Review fee proofs, then choose the payment options players see during registration.</p>
           </div>
         </div>
-        <FeeReview rows={registrations} />
+        {admin.role === "super_admin" ? (
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+            Fee proofs for another organiser stay on that organiser’s desk.
+          </p>
+        ) : <FeeReview rows={registrations} />}
         {!settings.ready ? (
           <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
             Apply the payment checkout migration in Supabase to save methods and payment proofs.
@@ -32,7 +43,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
           Paste the organizer migration in the Supabase SQL Editor before each organiser keeps separate payment details.
         </p>
-        <PaymentSettingsForm methods={settings.methods} />
+        {admin.role === "super_admin" ? null : <PaymentSettingsForm methods={settings.methods} />}
       </AdminShell>
     );
   }
@@ -51,6 +62,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
   return (
     <AdminShell active="Payments">
+      {savedNotice}
       <div className="admin-heading">
         <div>
           <div className="eyebrow">Organizer settings</div>

@@ -47,23 +47,25 @@ async function membershipOrganizerIds(memberId: string) {
 export async function managedOrganizerIds(admin: AdminIdentity) {
   if (!(await ownersColumnReady())) return null;
   const memberships = await membershipOrganizerIds(admin.id);
-  const ids = new Set(memberships ?? []);
+  const ids = new Set(admin.role === "super_admin" ? [] : memberships ?? []);
   if (admin.role === "admin" || admin.role === "super_admin") ids.add(admin.id);
   return ids;
 }
 
 export async function canManageOrganizer(admin: AdminIdentity, organizerId: string | undefined) {
-  if (!(await ownersColumnReady())) return admin.role === "admin" || admin.role === "super_admin";
-  if (!organizerId) return admin.role === "super_admin";
+  if (!(await ownersColumnReady())) return admin.role === "admin";
+  if (!organizerId) return false;
+  if (admin.role === "super_admin") return organizerId === admin.id;
   const ids = await managedOrganizerIds(admin);
   return Boolean(ids?.has(organizerId));
 }
 
 export async function listManagedTournaments(admin: AdminIdentity) {
   const events = await listTournaments();
-  if (!(await ownersColumnReady())) return admin.role === "helper" ? [] : events;
+  if (!(await ownersColumnReady())) return admin.role === "admin" ? events : [];
+  if (admin.role === "super_admin") return events.filter((event) => event.ownerId === admin.id);
   const ids = await managedOrganizerIds(admin);
-  return events.filter((event) => (!event.ownerId && admin.role === "super_admin") || Boolean(event.ownerId && ids?.has(event.ownerId)));
+  return events.filter((event) => Boolean(event.ownerId && ids?.has(event.ownerId)));
 }
 
 export async function requireTournamentManager(slug: string) {
@@ -96,7 +98,7 @@ export async function listOrganizerHelpers(organizerId: string): Promise<Organiz
 
 export async function inviteOrganizerHelper(actor: AdminIdentity, organizerId: string, email: string) {
   const normalized = email.trim().toLowerCase();
-  if (!canAssignOrganizer(actor, organizerId)) return { error: "Only the organiser or a Super Admin can invite a helper." };
+  if (actor.role !== "admin" || !canAssignOrganizer(actor, organizerId)) return { error: "Only the organiser can invite a helper." };
   if (!emailPattern.test(normalized)) return { error: "Enter a valid Google account email." };
   if (normalized === actor.email && actor.id === organizerId) return { error: "You already manage these tournaments." };
 
@@ -132,8 +134,21 @@ export async function inviteOrganizerHelper(actor: AdminIdentity, organizerId: s
 }
 
 export async function removeOrganizerHelper(actor: AdminIdentity, organizerId: string, memberId: string) {
-  if (!canAssignOrganizer(actor, organizerId)) return { error: "Only the organiser or a Super Admin can remove a helper." };
-  const { error } = await createSupabase().from("organizer_members").delete().eq("organizer_id", organizerId).eq("member_id", memberId);
-  if (error) return { error: "The helper could not be removed." };
+  if (actor.role !== "admin" || !canAssignOrganizer(actor, organizerId)) return { error: "Only the organiser can remove a helper." };
+  const supabase = createSupabase();
+  const member = await supabase.from("admin_users").select("id, role").eq("id", memberId).maybeSingle();
+  if (member.error) return { error: "The helper could not be removed." };
+  const removed = await supabase.from("organizer_members").delete().eq("organizer_id", organizerId).eq("member_id", memberId);
+  if (removed.error) return { error: "The helper could not be removed." };
+  if (member.data?.role !== "helper") return { error: "" };
+
+  const remaining = await supabase.from("organizer_members").select("organizer_id").eq("member_id", memberId);
+  if (remaining.error || (remaining.data?.length ?? 0) > 0) return { error: "" };
+  const cleared = await supabase.from("tournaments").update({ owner_id: null }).eq("owner_id", memberId);
+  if (cleared.error && cleared.error.code !== "42703" && !/column .* does not exist/i.test(cleared.error.message ?? "")) {
+    return { error: "The helper could not be removed." };
+  }
+  const deleted = await supabase.from("admin_users").delete().eq("id", memberId).eq("role", "helper");
+  if (deleted.error) return { error: "The helper could not be removed." };
   return { error: "" };
 }

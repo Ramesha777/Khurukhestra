@@ -44,6 +44,7 @@ function safeReturn(slug: string, raw: string) {
   params.delete("assignError");
   params.delete("assigned");
   params.delete("removed");
+  params.delete("deletedMatch");
   const rest = params.toString();
   return rest ? `${path}?${rest}` : path;
 }
@@ -369,6 +370,8 @@ export async function deleteMatchAction(formData: FormData) {
   const { error } = await createSupabase().from("battleground_matches").delete().eq("id", matchId).eq("tournament_id", slug);
   if (error) fail(slug, "save");
   refresh(slug);
+  const returnTo = safeReturn(slug, String(formData.get("returnTo") ?? ""));
+  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}deletedMatch=1`);
 }
 
 export async function saveScoringAction(_state: ActionState, formData: FormData): Promise<ActionState> {

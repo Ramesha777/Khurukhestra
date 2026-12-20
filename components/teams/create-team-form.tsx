@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { useNotice } from "@/components/notice-popup";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import type { GameId } from "@/lib/types";
 const initial = { teamName: "", tag: "", game: "" as GameId | "", region: "", captain: "", email: "", phone: "", notes: "" };
 
 export function CreateTeamForm() {
+  const { showSuccess } = useNotice();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
@@ -43,7 +45,7 @@ export function CreateTeamForm() {
         return;
       }
       setDone(true);
-      toast.success("Team created. You can register it for an open tournament.");
+      showSuccess("Team created. You can register it for an open tournament.", "Team created");
     } catch {
       toast.error("The desk could not be reached.");
     } finally {

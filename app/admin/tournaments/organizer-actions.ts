@@ -14,6 +14,7 @@ export async function inviteOrganizerHelperAction(_state: InviteHelperState, for
   if (!result.error) {
     revalidatePath("/admin/users");
     revalidatePath("/admin/helpers");
+    redirect("/admin/helpers?invited=1");
   }
   return { error: result.error, message: result.message ?? "" };
 }
@@ -25,5 +26,5 @@ export async function removeOrganizerHelperAction(formData: FormData) {
   if (result.error) redirect("/admin/helpers?error=helper");
   revalidatePath("/admin/users");
   revalidatePath("/admin/helpers");
-  redirect("/admin/helpers");
+  redirect("/admin/helpers?removed=1");
 }

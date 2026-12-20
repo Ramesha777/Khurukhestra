@@ -54,16 +54,23 @@ export async function POST(request: Request) {
     fee_amount: tournament.registrationFee,
   };
   const supabase = createSupabase();
-  let saved = await supabase.from("registrations").insert(entry).select("id").single();
+  let insert: Record<string, unknown> = { ...entry };
+  let saved = await supabase.from("registrations").insert(insert).select("id").single();
   if (saved.error && /transaction_id/i.test(saved.error.message ?? "")) {
-    const { transaction_id: _transactionId, ...withoutTransaction } = entry;
-    saved = await supabase.from("registrations").insert(withoutTransaction).select("id").single();
+    const { transaction_id: _transactionId, ...withoutTransaction } = insert;
+    insert = withoutTransaction;
+    saved = await supabase.from("registrations").insert(insert).select("id").single();
+  }
+  if (saved.error && /fee_amount/i.test(saved.error.message ?? "")) {
+    const { fee_amount: _feeAmount, ...withoutFee } = insert;
+    insert = withoutFee;
+    saved = await supabase.from("registrations").insert(insert).select("id").single();
   }
   const { data, error } = saved;
 
   if (error || !data) {
     console.error(error);
-    if (/members|payment_method|team_logo_url|payment_screenshot_key|fee_amount/i.test(error?.message ?? "")) {
+    if (/members|payment_method|team_logo_url|payment_screenshot_key/i.test(error?.message ?? "")) {
       return NextResponse.json({ ok: false, errors: { form: "Apply the registration and payment checkout migrations in Supabase before accepting entries." } }, { status: 503 });
     }
     return NextResponse.json({ ok: false, errors: { form: "Registration could not be saved." } }, { status: 500 });

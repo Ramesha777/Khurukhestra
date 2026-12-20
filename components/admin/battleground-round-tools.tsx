@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { advanceRoundAction, publishMvpAction, type ActionState, type AdvanceState } from "@/app/admin/battleground/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 
 const initialAdvance: AdvanceState = { error: "", ok: false, ties: [] };
 const initialPublish: ActionState = { error: "", ok: false };
@@ -56,7 +57,7 @@ export function AdvanceRoundForm({
         </fieldset>
       ))}
       {state.error ? <p className="text-sm text-red-300">{state.error}</p> : null}
-      {state.ok ? <p className="text-sm text-emerald-300">The qualifying teams are in the next group. Schedule their matches from Lobbies.</p> : null}
+      <SuccessNotice active={state.ok && !pending} title="Teams placed" message="The qualifying teams are in the next group. Schedule their matches from Lobbies." />
       <button className="btn btn-primary" disabled={pending || !stages.length}>{pending ? "Placing teams…" : "Place qualifying teams"}</button>
     </form>
   );
@@ -75,7 +76,7 @@ export function PublishMvpForm({ slug, published }: { slug: string; published: b
         Show player kill totals on the public results
       </label>
       {state.error ? <p className="text-sm text-red-300">{state.error}</p> : null}
-      {state.ok ? <p className="text-sm text-emerald-300">The public results page uses this choice.</p> : null}
+      <SuccessNotice active={state.ok && !pending} title="MVP choice saved" message="The public results page uses this choice." />
       <button className="btn" disabled={pending}>{pending ? "Saving…" : "Save MVP choice"}</button>
     </form>
   );

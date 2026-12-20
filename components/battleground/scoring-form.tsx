@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveScoringAction, type ActionState } from "@/app/admin/battleground/actions";
+import { SuccessNotice } from "@/components/notice-popup";
 import { standardPlacementTable } from "@/lib/battleground/defaults";
 import type { ScoringRule } from "@/lib/battleground/types";
 
@@ -78,7 +79,7 @@ export function ScoringForm({
         </button>
       </div>
       {state.error ? <p className="text-sm text-red-300">{state.error}</p> : null}
-      {state.ok ? <p className="text-sm text-emerald-300">Scoring saved for this tournament.</p> : null}
+      <SuccessNotice active={state.ok && !pending} title="Scoring saved" message="Scoring saved for this tournament." />
       <p className="text-xs text-zinc-500">Saved matches keep the points from the moment they were posted. Open a match again to recalculate it.</p>
     </form>
   );

@@ -27,4 +27,4 @@ npm start
 - `/contact`
 - `/faq`, `/rules`, `/terms`, `/privacy`
 
-Tournament content is sample data in `lib/data`. Contact and tournament registration post to route handlers in `app/api` that validate the payload. They do not store records yet. A team is created on the tournament registration form.
+Tournaments are stored in Supabase. The public list starts empty until an organiser publishes an event. Contact and tournament registration post to route handlers in `app/api`.

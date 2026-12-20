@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { PanelSkeleton } from "@/components/loading/route-skeletons";
 import { TournamentArt } from "@/components/shared/game-art";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -61,6 +63,13 @@ export function TournamentDetail({
         <TournamentArt tournament={tournament} showCopy={false} priority className="h-72 sm:h-96" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#07080c] to-transparent" />
         <Container className="relative z-10 -mt-24 pb-6">
+          <Link
+            href="/tournaments"
+            className="mb-4 flex h-12 w-fit items-center justify-center gap-2 rounded-lg border border-white/15 px-5 text-sm font-semibold text-zinc-200 transition hover:border-white/30 hover:bg-white/5 hover:text-white"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Back to tournaments
+          </Link>
           <StatusBadge status={tournament.status} />
           <p className="mt-4 text-sm text-red-300">
             {game.name} · {tournament.organizer}
